@@ -12,6 +12,7 @@ import { AgentView, RunView } from "./views/Agent";
 import { JobsView, JobView } from "./views/Jobs";
 import { ApplicationsView, ApplicationView } from "./views/Applications";
 import { OffersView } from "./views/Offers";
+import { InsightsView } from "./views/Insights";
 import { ProfileView } from "./views/Profile";
 import { DocumentsView, DocumentView } from "./views/Documents";
 import { InterviewsView, InterviewView } from "./views/Interviews";
@@ -25,6 +26,7 @@ const NAV = [
   { path: "/jobs", label: "Jobs", icon: "briefcase" as const },
   { path: "/applications", label: "Applications", icon: "layers" as const },
   { path: "/offers", label: "Offers", icon: "star" as const },
+  { path: "/insights", label: "Insights", icon: "target" as const },
   { path: "/profile", label: "Profile", icon: "user" as const },
   { path: "/documents", label: "Documents", icon: "file" as const },
   { path: "/interviews", label: "Interviews", icon: "mic" as const },
@@ -153,6 +155,7 @@ export default function App() {
           {route.name === "applications" && <ApplicationsView />}
           {route.name === "application" && <ApplicationView id={route.id} />}
           {route.name === "offers" && <OffersView />}
+          {route.name === "insights" && <InsightsView />}
           {route.name === "profile" && <ProfileView />}
           {route.name === "documents" && <DocumentsView />}
           {route.name === "document" && <DocumentView id={route.id} />}
@@ -174,6 +177,7 @@ function crumb(route: Route) {
   if (route.name === "jobs" || route.name === "job") return "Jobs";
   if (route.name === "applications" || route.name === "application") return "Applications";
   if (route.name === "offers") return "Offers";
+  if (route.name === "insights") return "Insights";
   if (route.name === "profile") return "Profile";
   if (route.name === "documents" || route.name === "document") return "Documents";
   if (route.name === "interviews" || route.name === "interview") return "Interviews";

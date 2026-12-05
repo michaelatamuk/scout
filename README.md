@@ -106,6 +106,8 @@ What is proven:
   `serve-cloud.ps1` script for a Cloudflare quick tunnel.
 - A weekly review built from local records: pipeline counts, due follow-ups,
   interviews, study topics, offers and the week's priorities.
+- An Insights page with the application funnel, response rate, match feedback
+  reasons, per-source quality, claim rejections and concrete next changes.
 - A complete JSON export (including offers, study topics, debriefs and email),
   consistent SQLite backup, restore, and full local data deletion via
   `scout delete --yes`.
