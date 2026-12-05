@@ -114,6 +114,18 @@ def test_static_root_files_are_not_replaced_by_spa(settings, ctx) -> None:
     assert "<svg" in icon.text[:200]
 
 
+def test_access_token_sets_cookie_and_unlocks(settings, ctx) -> None:
+    protected = replace(settings, access_token="test-access-token")
+    seed_demo(ctx)
+    client = TestClient(create_app(protected), base_url="http://testserver")
+    assert client.get("/").status_code == 401
+    unlock = client.get("/?access=test-access-token", follow_redirects=False)
+    assert unlock.status_code == 303
+    assert "scout_access" in unlock.headers.get("set-cookie", "")
+    assert client.get("/").status_code == 200
+    assert client.get("/api/health").status_code == 200
+
+
 def test_access_password_protects_every_route(settings, ctx) -> None:
     protected = replace(settings, access_user="scout", access_password="a-strong-password")
     seed_demo(ctx)

@@ -90,7 +90,7 @@ What is proven:
   with a non-agent actor check.
 - Optional HTTP Basic Auth on every route and a `serve-cloud.ps1` script for a
   Cloudflare quick tunnel.
-- 50 automated tests across domain, adapters, API, tools, missions, worker, and
+- 52 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native
@@ -151,12 +151,14 @@ Cloudflare quick tunnel with the built-in password gate:
 .\scripts\serve-cloud.ps1
 ```
 
-The script generates a strong password under `~/.scout/cloud-access.txt`,
-restarts Scout with HTTP Basic Auth on every route, and prints the public
-`trycloudflare.com` URL. The URL is public; the password is the gate. Use it on
-a trusted device, stop the tunnel when you are done, and do not commit the
-password. For a stable hostname, use a named Cloudflare Tunnel with Cloudflare
-Access instead.
+The script generates a strong password and a magic-link token under
+`~/.scout/cloud-access.txt`, restarts Scout with HTTP Basic Auth on every route,
+and prints the public `trycloudflare.com` URL. You can open the app with the
+password or with `https://<tunnel-host>/?access=<token>`; the token sets a
+secure cookie and avoids the Basic Auth prompt. The URL is public; the password
+and token are the gate. Use it on a trusted device, stop the tunnel when you are
+done, and do not commit the credentials. For a stable hostname, use a named
+Cloudflare Tunnel with Cloudflare Access instead.
 
 ### CLI
 

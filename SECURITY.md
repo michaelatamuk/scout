@@ -51,11 +51,13 @@ attacker who already has the user’s session. It does try to prevent:
 
 Scout is a personal local tool. If you expose it with a Cloudflare quick tunnel:
 
-- Run `scripts/serve-cloud.ps1`. It generates a 28-character password under
-  `~/.scout/cloud-access.txt`, enables HTTP Basic Auth on every route, restarts
-  the local server, and starts the tunnel.
-- The tunnel URL is public; the Basic Auth gate is the only thing protecting
-  your career data. Use the generated password, not a short one.
+- Run `scripts/serve-cloud.ps1`. It generates a 20-character password and a
+  magic-link token under `~/.scout/cloud-access.txt`, enables HTTP Basic Auth on
+  every route, restarts the local server, and starts the tunnel.
+- The tunnel URL is public; the password and magic-link token are the only
+  things protecting your career data. The token is a bearer credential: anyone
+  with the link gets a cookie. Treat it like the password and rotate both if the
+  link leaks.
 - A quick tunnel is ephemeral: the URL changes when it restarts. For a stable
   hostname, use a named Cloudflare Tunnel and Cloudflare Access (email/SSO)
   instead of relying on Basic Auth alone.

@@ -51,6 +51,7 @@ class Settings:
     api_token: str = ""
     access_user: str = ""
     access_password: str = ""
+    access_token: str = ""
     allowed_hosts: tuple[str, ...] = ("127.0.0.1", "localhost")
     worker_enabled: bool = True
     scan_interval_hours: int = 6
@@ -122,7 +123,7 @@ class Settings:
 
     @property
     def access_protected(self) -> bool:
-        return bool(self.access_user and self.access_password)
+        return bool(self.access_token or (self.access_user and self.access_password))
 
 
 def default_home() -> Path:
@@ -190,6 +191,7 @@ def load_settings(home: Path | None = None, **overrides: Any) -> Settings:
         api_token=token,
         access_user=_env("SCOUT_ACCESS_USER"),
         access_password=_env("SCOUT_ACCESS_PASSWORD"),
+        access_token=_env("SCOUT_ACCESS_TOKEN"),
         allowed_hosts=tuple(dict.fromkeys(allowed_hosts)),
         worker_enabled=bool(worker.get("enabled", True)),
         scan_interval_hours=_int(worker.get("scan_interval_hours", 6), 6),

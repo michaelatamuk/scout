@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -169,12 +175,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def guard(request: Request, call_next):
         path = request.url.path
-        if cfg.access_protected and not _valid_basic_auth(request.headers.get("authorization", ""), cfg):
-            return JSONResponse(
-                {"error": {"code": "unauthorized", "message": "Scout access password required"}},
-                status_code=401,
-                headers={"WWW-Authenticate": 'Basic realm="Scout"'},
-            )
+        if cfg.access_protected:
+            if cfg.access_token:
+                provided = request.query_params.get("access", "")
+                if provided:
+                    if secrets.compare_digest(provided, cfg.access_token):
+                        response = RedirectResponse(url=request.url.path or "/", status_code=303)
+                        response.set_cookie(
+                            "scout_access",
+                            cfg.access_token,
+                            max_age=30 * 24 * 3600,
+                            httponly=True,
+                            secure=request.url.scheme == "https",
+                            samesite="lax",
+                        )
+                        return response
+                    return JSONResponse(
+                        {"error": {"code": "unauthorized", "message": "Invalid access token"}},
+                        status_code=401,
+                    )
+                cookie = request.cookies.get("scout_access", "")
+                if not cookie or not secrets.compare_digest(cookie, cfg.access_token):
+                    if not _valid_basic_auth(request.headers.get("authorization", ""), cfg):
+                        return JSONResponse(
+                            {"error": {"code": "unauthorized", "message": "Scout access password required"}},
+                            status_code=401,
+                            headers={"WWW-Authenticate": 'Basic realm="Scout"'},
+                        )
+            elif not _valid_basic_auth(request.headers.get("authorization", ""), cfg):
+                return JSONResponse(
+                    {"error": {"code": "unauthorized", "message": "Scout access password required"}},
+                    status_code=401,
+                    headers={"WWW-Authenticate": 'Basic realm="Scout"'},
+                )
         if path.startswith("/api"):
             host = (request.headers.get("host") or "").split(":")[0].lower()
             allowed = set(cfg.allowed_hosts) | {"testserver", "127.0.0.1", "localhost"}
@@ -708,7 +741,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return FileResponse(candidate)
         index = DIST / "index.html"
         if index.is_file():
-            return HTMLResponse(index.read_text(encoding="utf-8"))
+            return HTMLResponse(
+                index.read_text(encoding="utf-8"),
+                headers={"Cache-Control": "no-store"},
+            )
         return HTMLResponse(
             "<!doctype html><html><body style='font-family:Georgia;padding:40px;max-width:720px;margin:auto'>"
             "<h1>Scout</h1><p>The API is running, but the web UI has not been built yet.</p>"

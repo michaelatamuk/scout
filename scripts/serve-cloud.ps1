@@ -29,15 +29,24 @@ if (-not (Test-Path $credFile)) {
     $password = (1..4 | ForEach-Object {
         -join (1..5 | ForEach-Object { $alphabet[(Get-Random -Maximum $alphabet.Length)] })
     }) -join "-"
-    Set-Content -Path $credFile -Value "user=$User`npassword=$password" -Encoding ascii
+    $token = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N").Substring(0, 8)
+    Set-Content -Path $credFile -Value "user=$User`npassword=$password`ntoken=$token" -Encoding ascii
     icacls $credFile /inheritance:r /grant:r "$($env:USERNAME):(M)" | Out-Null
 }
 $lines = Get-Content $credFile
 $User = (($lines | Where-Object { $_ -like "user=*" }) -replace "^user=", "")
 $password = (($lines | Where-Object { $_ -like "password=*" }) -replace "^password=", "")
+$tokenLine = $lines | Where-Object { $_ -like "token=*" }
+if (-not $tokenLine) {
+    $token = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N").Substring(0, 8)
+    Add-Content -Path $credFile -Value "token=$token" -Encoding ascii
+} else {
+    $token = ($tokenLine -replace "^token=", "")
+}
 
 $env:SCOUT_ACCESS_USER = $User
 $env:SCOUT_ACCESS_PASSWORD = $password
+$env:SCOUT_ACCESS_TOKEN = $token
 $env:PYTHONPATH = ""
 
 $owners = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
@@ -56,6 +65,7 @@ Write-Host "  local:    http://127.0.0.1:$Port"
 Write-Host "  user:     $User"
 Write-Host "  password: $password"
 Write-Host "  credentials file: $credFile"
+Write-Host "  one-click:  https://<tunnel-host>/?access=$token"
 Write-Host ""
 if (-not $env:SCOUT_LLM_API_KEY) {
     Write-Host "  note: SCOUT_LLM_API_KEY is not set; enter the key in Settings after startup." -ForegroundColor Yellow
