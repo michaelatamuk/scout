@@ -8,10 +8,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..agent.service import AgentService
+from ..application import missions as mission_service
 from ..application import onboarding as onboarding_service
 from ..application.context import Context
 from ..application.sources import scan_all
 from ..domain.clock import parse_time, utc_now
+from ..domain.enums import ApplicationState
 from ..log import get
 
 log = get("worker")
@@ -60,11 +62,50 @@ class WorkerRuntime:
             if due:
                 run = self.agents.followup_review()
                 results.append({"kind": "followup", "agent_run_id": run["id"], "due": len(due)})
+            results.extend(self._outcome_missions())
             results.extend(self._advance_missions())
             self.app.ops.renew_lease(self.holder, ttl_seconds=1800)
             return {"ok": True, "holder": self.holder, "reconciled": reconciled, "results": results}
         finally:
             self.app.ops.release_lease(self.holder)
+
+    def _outcome_missions(self) -> list[dict[str, Any]]:
+        """Create one learning mission for a newly closed application."""
+        existing = {
+            str(mission.get("title") or "")
+            for mission in self.app.missions.list_missions(limit=50)
+            if mission.get("type") == "outcome_learning"
+        }
+        for state in (
+            ApplicationState.REJECTED.value,
+            ApplicationState.OFFER.value,
+            ApplicationState.WITHDRAWN.value,
+        ):
+            for application in self.app.applications.list_applications(state=state):
+                title = f"Outcome review: {application.get('job_title')} at {application.get('job_company')}"
+                if title in existing:
+                    continue
+                job_id = str(application.get("job_id") or "")
+                job = self.app.jobs.get_job(job_id) if job_id else None
+                if job is None:
+                    continue
+                task = mission_service.create(
+                    self.app,
+                    type="outcome_learning",
+                    title=title,
+                    goal=(
+                        f"Review the {state} outcome for application {application.get('id')} "
+                        f"({job.get('title')} at {job.get('company')}). Use learning and facts to "
+                        "identify patterns, propose one strategy change, and ask the user to confirm."
+                    ),
+                    success_criteria="One concrete strategy change proposed and confirmed or rejected by the user.",
+                    created_by="agent",
+                )
+                self.app.missions.add_event(
+                    str(task["id"]), "mission.proposed", f"Outcome learning created for {title}"
+                )
+                return [{"kind": "outcome_learning", "mission_id": task["id"], "application_id": application.get("id")}]
+        return []
 
     def _advance_missions(self) -> list[dict[str, Any]]:
         """Activate one safe agent mission or advance one pending agent step."""

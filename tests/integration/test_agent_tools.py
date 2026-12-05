@@ -64,6 +64,18 @@ def test_assisted_source_search_by_slug(demo_ctx) -> None:
     assert "alljobs.co.il" in result["data"]["url"]
 
 
+def test_application_plan_marks_human_submit_step(demo_ctx) -> None:
+    mission = mission_service.create(
+        demo_ctx,
+        type="application",
+        title="Apply test",
+        goal="Prepare an application and stop before submission.",
+        created_by="agent",
+    )
+    owners = [(step["title"], step["owner"]) for step in mission["steps"]]
+    assert any(owner == "human" and "human" in title.lower() for title, owner in owners)
+
+
 def test_worker_once_with_demo(demo_ctx) -> None:
     from scout.worker.runtime import WorkerRuntime
 

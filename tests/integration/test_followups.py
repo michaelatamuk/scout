@@ -37,6 +37,16 @@ def test_worker_skips_until_onboarding_is_done(ctx) -> None:
     assert worker.run_once()["skipped"] == "onboarding"
 
 
+def test_outcome_mission_is_proposed_for_closed_application(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    job_id = items[1]["id"]
+    demo_ctx.applications.create(job_id, "rejected")
+    worker = WorkerRuntime(demo_ctx, holder="outcome")
+    result = worker._outcome_missions()
+    assert result
+    assert result[0]["kind"] == "outcome_learning"
+
+
 def test_learning_summary_shape(demo_ctx) -> None:
     result = learning.summary(demo_ctx)
     assert "feedback" in result
