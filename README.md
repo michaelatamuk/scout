@@ -93,7 +93,8 @@ What is proven:
   with a non-agent actor check.
 - Optional HTTP Basic Auth on every route, a magic-link cookie, and a
   `serve-cloud.ps1` script for a Cloudflare quick tunnel.
-- 53 automated tests across domain, adapters, API, tools, missions, worker, and
+- Full local data deletion via `scout delete --yes`.
+- 54 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native
