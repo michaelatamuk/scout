@@ -122,6 +122,7 @@ def validate_claim(
     facts_by_id: dict[str, dict[str, Any]],
     *,
     allowed_extra: str = "",
+    allow_extra_numbers: bool = False,
 ) -> tuple[str, list[str], str]:
     """Returns (validation, reasons, explanation)."""
 
@@ -129,8 +130,13 @@ def validate_claim(
     if not facts:
         return "rejected", ["no_evidence"], "This sentence has no linked fact."
     corpus = fold(_corpus(facts))
+    extra_numbers = (
+        {normalize_number(item) for item in numbers_in(allowed_extra)} if allow_extra_numbers else set()
+    )
     missing_numbers = [
-        number for number in numbers_in(text) if not _number_supported(number, corpus, facts, text)
+        number
+        for number in numbers_in(text)
+        if normalize_number(number) not in extra_numbers and not _number_supported(number, corpus, facts, text)
     ]
     if missing_numbers:
         return (

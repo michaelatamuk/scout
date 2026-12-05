@@ -122,6 +122,12 @@ class FactPatch(BaseModel):
     fields: dict[str, Any]
 
 
+class Feedback(BaseModel):
+    signal: str
+    reasons: list[str] = []
+    note: str = ""
+
+
 class OnboardingComplete(BaseModel):
     identity: dict[str, Any] = {}
     preferences: dict[str, Any] = {}
@@ -388,6 +394,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def job_state(job_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         return ctx.jobs.set_user_state(job_id, **{key: value for key, value in body.items() if key in {"inbox_state", "feedback", "feedback_reason", "notes"}})
 
+    @app.post("/api/jobs/{job_id}/feedback")
+    def job_feedback(job_id: str, body: Feedback) -> dict[str, Any]:
+        return matching.feedback(ctx, job_id, body.signal, body.reasons, body.note)
+
     @app.post("/api/jobs/import")
     def import_job(body: ImportJob) -> dict[str, Any]:
         return source_service.import_url(ctx, body.url, description=body.description, company=body.company, title=body.title)
@@ -401,6 +411,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             base_cv_id=body.get("base_cv_id"),
             tone=str(body.get("tone") or "direct"),
             length=str(body.get("length") or "standard"),
+            use_model=bool(body.get("use_model")),
         )
 
     @app.post("/api/jobs/{job_id}/application")

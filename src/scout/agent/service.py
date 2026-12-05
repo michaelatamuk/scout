@@ -90,7 +90,7 @@ class AgentService:
         if step_id:
             step = next((item for item in mission.get("steps", []) if item.get("id") == step_id), None)
         step = step or self.app.missions.next_action(mission_id)
-        goal = mission_prompt(mission, step)
+        goal = mission_prompt(mission, step, self.app)
         run = self.create_run(kind="mission_step", goal=goal, mission_id=mission_id)
         self.app.missions.update(mission_id, {"status": "active"})
         if step:

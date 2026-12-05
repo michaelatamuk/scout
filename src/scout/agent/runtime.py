@@ -118,7 +118,7 @@ class OpenJiuwenRuntime:
                 from ..application.missions import mission_prompt
 
                 step = self.app.missions.next_action(str(run["mission_id"]))
-                mission_text = mission_prompt(mission, step)
+                mission_text = mission_prompt(mission, step, self.app)
         if kind == "daily_brief":
             from ..application.missions import chief_of_staff_prompt
 
@@ -130,6 +130,19 @@ class OpenJiuwenRuntime:
         run = self.app.agent.get_run(run_id)
         if run is None:
             raise NotFound("Agent run")
+        if self.app.agent.tokens_today() >= self.settings.agent_daily_token_budget:
+            self.app.agent.finish_run(
+                run_id,
+                status="budget_exceeded",
+                error="The daily token budget is exhausted. Raise it in Settings or continue tomorrow.",
+            )
+            self.app.agent.add_message(
+                run_id,
+                role="assistant",
+                content="I stopped because today's token budget is exhausted. Nothing was sent.",
+                visible=True,
+            )
+            return RuntimeResult(run_id=run_id, status="budget_exceeded", output="budget exhausted")
         self.app.agent.start_run(run_id)
         self.app.agent.add_message(run_id, role="user", content=str(run.get("goal") or ""))
         run_ctx = RunContext(
@@ -204,7 +217,18 @@ class OpenJiuwenRuntime:
                     self.app.missions.update_step(str(step["id"]), {"status": "done", "output": {"summary": output[:2000]}})
                     self.app.missions.add_event(mission_id, "step.completed", f"Completed: {step.get('title')}", agent_run_id=run_id)
         if mission_id and str(run.get("kind") or "") == "mission_step":
-            self._advance_mission(mission_id)
+            remaining = [
+                step
+                for step in self.app.missions.steps(mission_id)
+                if str(step.get("status") or "") in {"pending", "running", "waiting"}
+            ]
+            if not remaining:
+                mission = self.app.missions.get(mission_id) or {}
+                if mission.get("status") != "done":
+                    self.app.missions.update(mission_id, {"status": "done"})
+                    self.app.missions.add_event(mission_id, "mission.completed", "All steps completed")
+            else:
+                self._advance_mission(mission_id)
         return RuntimeResult(run_id=run_id, status="succeeded", output=output)
 
     def _advance_mission(self, mission_id: str) -> None:
@@ -236,7 +260,7 @@ class OpenJiuwenRuntime:
             provider = self.settings.ai_provider if self.settings.ai_provider != "rules" else "DeepSeek"
             run = self.app.agent.create_run(
                 kind="mission_step",
-                goal=mission_prompt(mission, step),
+                goal=mission_prompt(mission, step, self.app),
                 mission_id=mission_id,
                 trigger="agent",
                 session_id="mission_step",

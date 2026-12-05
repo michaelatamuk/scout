@@ -135,6 +135,130 @@ sources:
       search_url_template: "https://www.nbn.org.il/community/jobs/?search={query}"
       allow_manual_fetch: true
     notes: "Aliyah-focused board; assisted."
+  # Curated public Greenhouse boards with verified Israel roles (2026-12-05).
+  # These are official public APIs, not scraped pages. They can be removed or
+  # replaced per user; the board tokens are only a safe default set.
+  - slug: greenhouse-taboola
+    name: Taboola
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: taboola
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-payoneer
+    name: Payoneer
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: payoneer
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-axonius
+    name: Axonius
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: axonius
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-catonetworks
+    name: Cato Networks
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: catonetworks
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-via
+    name: Via
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: via
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-fireblocks
+    name: Fireblocks
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: fireblocks
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-bigid
+    name: BigID
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: bigid
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-island
+    name: Island
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: island
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-riskified
+    name: Riskified
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: riskified
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-appsflyer
+    name: AppsFlyer
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: appsflyer
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-similarweb
+    name: Similarweb
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: similarweb
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-yotpo
+    name: Yotpo
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      board_token: yotpo
+    notes: "Curated public Greenhouse board; verified Israel roles."
+
   - slug: linkedin
     name: LinkedIn Jobs (user-assisted)
     adapter: assisted

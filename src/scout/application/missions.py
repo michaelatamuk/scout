@@ -73,6 +73,13 @@ DEFAULT_PLANS: dict[str, list[str]] = {
 }
 
 
+def _step_owner(title: str) -> str:
+    lowered = title.lower()
+    if "human" in lowered or "user confirm" in lowered or "after user confirmation" in lowered:
+        return "human"
+    return "agent"
+
+
 def create(
     ctx: Context,
     *,
@@ -86,7 +93,7 @@ def create(
 ) -> dict[str, Any]:
     if type not in MISSION_TYPES:
         raise Validation(f"Unknown mission type: {type}")
-    steps = [{"title": item} for item in DEFAULT_PLANS.get(type, [])]
+    steps = [{"title": item, "owner": _step_owner(item)} for item in DEFAULT_PLANS.get(type, [])]
     mission = ctx.missions.create(
         type=type,
         title=title,
@@ -149,7 +156,11 @@ def complete_step(ctx: Context, mission_id: str, step_id: str, note: str = "") -
     return step
 
 
-def mission_prompt(mission: dict[str, Any], step: dict[str, Any] | None = None) -> str:
+def mission_prompt(
+    mission: dict[str, Any],
+    step: dict[str, Any] | None = None,
+    ctx: Context | None = None,
+) -> str:
     lines = [
         f"MISSION: {mission.get('title')}",
         f"Type: {mission.get('type')}",
@@ -160,18 +171,68 @@ def mission_prompt(mission: dict[str, Any], step: dict[str, Any] | None = None) 
     ]
     for item in mission.get("steps", []):
         lines.append(f"- [{item.get('status')}] {item.get('seq')}. {item.get('title')} ({item.get('owner')})")
+    if ctx is not None:
+        data = ctx.profile.get() or {}
+        profile = data.get("profile", {})
+        preferences = data.get("preferences", {})
+        constraints = data.get("constraints", {})
+        lines.extend(["", "User context (stored; treat as current unless a tool result contradicts it):"])
+        if profile.get("headline"):
+            lines.append(f"- Headline: {profile.get('headline')}")
+        roles = [item.get("title") if isinstance(item, dict) else str(item) for item in (preferences.get("target_roles") or [])]
+        if roles:
+            lines.append(f"- Target roles: {', '.join(item for item in roles if item)}")
+        locations = [str(item) for item in (preferences.get("locations") or [])]
+        if locations:
+            lines.append(f"- Locations: {', '.join(locations)}")
+        modes = preferences.get("remote_modes") or []
+        if modes:
+            lines.append(f"- Work setup: {', '.join(str(item) for item in modes)}")
+        if preferences.get("min_salary"):
+            lines.append(f"- Salary floor: {preferences.get('min_salary')} {preferences.get('salary_currency') or ''}".strip())
+        auth = constraints.get("work_authorization") or []
+        if auth:
+            lines.append(f"- Work authorization: {', '.join(str(item) for item in auth)}")
+        commute = constraints.get("max_commute_minutes")
+        if commute:
+            lines.append(f"- Max commute: {commute} minutes")
+        if any("tel aviv" in item.lower() for item in locations) and int(commute or 45) >= 30:
+            lines.append(
+                "- Greater Tel Aviv is within the commute limit for this user: include Herzliya, Ramat Gan and "
+                "Givatayim when Tel Aviv city alone has no qualifying matches. State the assumption; do not ask."
+            )
+    if mission.get("type") == "application":
+        lines.extend(
+            [
+                "",
+                "When composing documents, use documents_compose with use_model=true for the cover letter.",
+                "The CV may stay deterministic. Both must pass claims validation before approval.",
+            ]
+        )
+    if mission.get("type") == "role_evaluation":
+        lines.extend(
+            [
+                "",
+                "If the recommendation is apply, you must call the missions tool with action=create_application and",
+                "the exact job id in this run. Do not wait for the user to ask. Do not submit anything; the",
+                "application mission will stop at the approval and human-submit steps.",
+            ]
+        )
     if step:
         lines.extend(
             [
                 "",
                 f"CURRENT STEP: {step.get('title')}",
-                "Advance this step using tools. If it requires an outbound action, request approval and stop.",
-                "If information is missing, ask the user.",
+                "Advance this step using tools. Prefer a safe, compliant default over asking.",
+                "Do not re-ask the user to confirm stored salary, location, seniority or work authorization.",
+                "If a nearby city is within the commute limit and the strict city has no matches, include it and say so.",
+                "If an outbound action is required, request approval and stop.",
+                "Ask only when a missing value blocks the step or the choice is irreversible.",
             ]
         )
     else:
         lines.append("")
-        lines.append("Decide the next safe step, execute it, or ask the user/approval.")
+        lines.append("Decide the next safe step, execute it, or ask for an approval only if required.")
     return "\n".join(lines)
 
 

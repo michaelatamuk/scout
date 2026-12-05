@@ -25,6 +25,13 @@ log = get("sources")
 PACK_DIR = Path(__file__).resolve().parents[1] / "resources" / "packs"
 
 
+def _int(value: Any, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def load_packs() -> list[dict[str, Any]]:
     packs: list[dict[str, Any]] = []
     for path in sorted(PACK_DIR.glob("*.yaml")):
@@ -121,7 +128,7 @@ def _context_for(ctx: Context, source: dict[str, Any], http: HttpClient | None =
         secrets=ctx.secret_value,
         now=__import__("datetime").datetime.now(__import__("datetime").UTC),
         pack=pack,
-        max_jobs=ctx.settings.max_jobs_per_source,
+        max_jobs=_int((source.get("config") or {}).get("max_jobs"), ctx.settings.max_jobs_per_source),
     )
 
 

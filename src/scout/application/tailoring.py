@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..adapters.llm.client import ChatClient
 from ..domain.enums import ApplicationState, DocumentKind, DocumentStatus
 from ..domain.errors import Conflict, NotFound, Validation
-from ..domain.tailoring import compose_cover_letter, compose_cv, unified
+from ..domain.tailoring import Composed, compose_cover_letter, compose_cv, md_to_html, unified
 from ..domain.tailoring.claims import validate_claim
 from . import approvals as approval_service
 from .context import Context
@@ -54,6 +55,8 @@ def generate(
             composed = compose_cv(profile_data, facts, job, requirements, tone=tone, length=length)
         elif kind == DocumentKind.COVER_LETTER.value:
             composed = compose_cover_letter(profile_data, facts, job, requirements, tone=tone, length=length)
+            if use_model:
+                composed = _model_cover_letter(ctx, job, requirements, facts, composed)
         else:
             raise Validation(f"Unsupported document kind: {kind}")
         diff = unified(base_content if kind == DocumentKind.CV.value else "", composed.content_md)
@@ -61,6 +64,20 @@ def generate(
 
         content_sha = hashlib.sha256(composed.content_md.encode("utf-8")).hexdigest()
         diff_sha = hashlib.sha256(diff["unified"].encode("utf-8")).hexdigest()
+        existing = next(
+            (
+                item
+                for item in ctx.documents.list_generated(job_id=job_id, kind=kind)
+                if item.get("content_sha256") == content_sha
+                and item.get("status") in {"draft", "validated", "needs_review"}
+            ),
+            None,
+        )
+        if existing is not None:
+            existing_doc = ctx.documents.get(str(existing["id"]))
+            if existing_doc:
+                documents.append(existing_doc)
+                continue
         doc = ctx.documents.create_generated(
             job_id=job_id,
             application_id=app_id,
@@ -87,6 +104,109 @@ def generate(
             {"job_id": job_id, "claims": len(composed.claims)},
         )
     return {"documents": documents, "application_id": app_id}
+
+
+def _model_cover_letter(
+    ctx: Context,
+    job: dict[str, Any],
+    requirements: list[dict[str, Any]],
+    facts: list[dict[str, Any]],
+    fallback: Composed,
+) -> Composed:
+    """Rewrite a cover letter with the model, but only keep it if claims validate.
+
+    The deterministic letter is the fallback. The model is never allowed to make
+    up numbers, employers or skills; a rejected claim returns the fallback.
+    """
+    key = ctx.secret_value("llm_api_key")
+    if not key:
+        return fallback
+    selected = [
+        fact
+        for fact in facts
+        if fact.get("kind") in {"experience", "achievement", "skill", "education", "language"}
+    ][:10]
+    if not selected:
+        return fallback
+    fact_lines = "\n".join(
+        f"- {fact.get('kind')}: {fact.get('title')} | {fact.get('detail') or ''} | "
+        f"{fact.get('organization') or ''} | {fact.get('metric') or ''}"
+        for fact in selected
+    )
+    skills = ", ".join(str(item.get("skill") or "") for item in requirements if item.get("skill"))
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You write a concise, honest cover letter for one job. Use only the FACTS. "
+                "Never invent employers, titles, dates, numbers, metrics, skills or education. "
+                "Do not mention requisition numbers. Do not claim a requirement the facts do not support. "
+                "Return only the letter body, no headings, no commentary."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"Company: {job.get('company') or ''}\n"
+                f"Role: {job.get('title') or ''}\n"
+                f"Location: {job.get('location') or ''}\n"
+                f"Relevant requirements: {skills}\n\n"
+                f"FACTS:\n{fact_lines}\n\n"
+                "Write 150-220 words. Direct tone. Mention only supported skills and achievements."
+            ),
+        },
+    ]
+    try:
+        client = ChatClient(ctx.settings.ai_base_url, key, ctx.settings.ai_model)
+        text = client.complete(messages, temperature=0.3, max_tokens=1400)
+    except Exception:
+        return fallback
+    facts_by_id = {str(fact["id"]): fact for fact in selected}
+    validation, reasons, explanation = validate_claim(
+        text,
+        list(facts_by_id),
+        facts_by_id,
+        allowed_extra=" ".join(
+            [
+                str(job.get("company") or ""),
+                str(job.get("title") or ""),
+                str(job.get("location") or ""),
+                str(job.get("description_text") or ""),
+            ]
+            + [str(item.get("quote") or item.get("text") or "") for item in requirements]
+        ),
+        allow_extra_numbers=False,
+    )
+    if validation != "grounded":
+        return fallback
+    claim = {
+        "section": "cover.model",
+        "text": text,
+        "facts": [
+            {
+                "id": str(fact["id"]),
+                "kind": fact.get("kind"),
+                "title": fact.get("title"),
+                "detail": fact.get("detail"),
+                "organization": fact.get("organization"),
+                "source_quote": fact.get("source_quote"),
+                "updated_at": fact.get("updated_at"),
+            }
+            for fact in selected
+        ],
+        "validation": validation,
+        "reasons": reasons,
+        "explanation": explanation,
+        "source_quotes": [str(fact.get("source_quote") or "") for fact in selected if fact.get("source_quote")],
+        "sort_order": 0,
+    }
+    return Composed(
+        title=fallback.title,
+        content_md=text,
+        content_html=md_to_html(text),
+        claims=[claim],
+        warnings=["Cover letter written by the model and validated against linked facts."],
+    )
 
 
 def get(ctx: Context, doc_id: str) -> dict[str, Any]:

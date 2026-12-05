@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -161,6 +162,35 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 created_by=str(kwargs.get("created_by") or "agent"),
             )
             return _ok(mission, [_cite("mission", str(mission["id"]), mission.get("goal", ""))])
+        if action == "create_application":
+            job_id = str(kwargs.get("job_id") or "").strip()
+            if not job_id:
+                found = re.search(r"job_[A-Za-z0-9]+", str(kwargs.get("goal") or ""))
+                job_id = found.group(0) if found else ""
+            if not job_id:
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "validation_error",
+                        "message": "create_application requires job_id (or a job_... id in the goal)",
+                    },
+                }
+            job = app.jobs.get_job(job_id)
+            if not job:
+                return {"ok": False, "error": {"code": "not_found", "message": "Job not found"}}
+            mission = mission_service.create(
+                app,
+                type="application",
+                title=str(kwargs.get("title") or f"Apply to {job.get('title')} at {job.get('company')}"),
+                goal=str(
+                    kwargs.get("goal")
+                    or f"Prepare a grounded CV and cover letter for job {job_id} ({job.get('title')} at {job.get('company')}), request approval, and stop before submission."
+                ),
+                success_criteria="Documents validated and approved; the human submits on the employer site.",
+                priority=2,
+                created_by="agent",
+            )
+            return _ok(mission, [_cite("job", str(job["id"]), str(job.get("title") or ""))])
         if action == "update":
             fields: dict[str, Any] = {key: kwargs[key] for key in ("status", "priority", "next_review_at") if key in kwargs}
             mission = mission_service.update(app, str(kwargs["mission_id"]), fields)
@@ -178,7 +208,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["list", "get", "create", "update", "plan"]},
+                    "action": {"type": "string", "enum": ["list", "get", "create", "create_application", "update", "plan"]},
                     "mission_id": {"type": "string"},
                     "mission_type": {"type": "string", "enum": sorted(mission_service.MISSION_TYPES)},
                     "title": {"type": "string"},
@@ -274,6 +304,35 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             "Run the deterministic matcher for a job and return the score, components, evidence, gaps, and risks.",
             {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]},
             match_explain,
+        )
+    )
+
+    def match_feedback(**kwargs: Any) -> dict[str, Any]:
+        result = matching.feedback(
+            app,
+            str(kwargs["job_id"]),
+            str(kwargs.get("signal") or ""),
+            [str(item) for item in (kwargs.get("reasons") or [])],
+            str(kwargs.get("note") or ""),
+        )
+        return _ok(result, [_cite("job", str(kwargs["job_id"]), str(kwargs.get("note") or ""))])
+
+    tools.append(
+        _make(
+            run,
+            "match_feedback",
+            "Record whether a match was good or bad, with reasons. Use it to learn from the user's decisions and outcomes.",
+            {
+                "type": "object",
+                "properties": {
+                    "job_id": {"type": "string"},
+                    "signal": {"type": "string", "enum": ["good", "bad"]},
+                    "reasons": {"type": "array", "items": {"type": "string"}},
+                    "note": {"type": "string"},
+                },
+                "required": ["job_id", "signal"],
+            },
+            match_feedback,
         )
     )
 
@@ -407,6 +466,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             base_cv_id=kwargs.get("base_cv_id"),
             tone=str(kwargs.get("tone") or "direct"),
             length=str(kwargs.get("length") or "standard"),
+            use_model=bool(kwargs.get("use_model")),
         )
         docs = result.get("documents", [])
         citations = [_cite("document", str(doc["id"]), str(doc.get("title") or "")) for doc in docs]
@@ -436,7 +496,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
         _make(
             run,
             "documents_compose",
-            "Compose a grounded CV and/or cover letter for a job from profile facts. Returns claims, validation, and diff summary.",
+            "Compose a grounded CV and/or cover letter for a job from profile facts. Set use_model=true to have the model write the cover letter; claims still validate. Returns claims, validation, and diff summary.",
             {
                 "type": "object",
                 "properties": {
@@ -445,6 +505,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     "base_cv_id": {"type": "string"},
                     "tone": {"type": "string", "enum": ["direct", "warm", "formal"]},
                     "length": {"type": "string", "enum": ["short", "standard", "detailed"]},
+                    "use_model": {"type": "boolean", "description": "Let the model write the cover letter; claims still validate."},
                 },
                 "required": ["job_id"],
             },

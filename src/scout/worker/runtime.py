@@ -15,6 +15,10 @@ from ..log import get
 
 log = get("worker")
 
+# Missions the worker may activate and advance without another prompt. They are
+# read/evaluate/prepare work; the runtime stops at any human-owned step.
+SAFE_AUTOSTART = {"role_evaluation", "market_scan", "source_repair", "interview_prep", "outcome_learning", "application"}
+
 
 class WorkerRuntime:
     def __init__(self, app: Context, holder: str | None = None) -> None:
@@ -53,10 +57,50 @@ class WorkerRuntime:
             if due:
                 run = self.agents.followup_review()
                 results.append({"kind": "followup", "agent_run_id": run["id"], "due": len(due)})
+            results.extend(self._advance_missions())
             self.app.ops.renew_lease(self.holder, ttl_seconds=1800)
             return {"ok": True, "holder": self.holder, "reconciled": reconciled, "results": results}
         finally:
             self.app.ops.release_lease(self.holder)
+
+    def _advance_missions(self) -> list[dict[str, Any]]:
+        """Activate one safe agent mission or advance one pending agent step."""
+        if not self.app.secret_meta("llm_api_key").get("configured"):
+            return []
+        started: list[dict[str, Any]] = []
+        for mission in self.app.missions.list_missions(status="proposed", limit=10):
+            if mission.get("created_by") != "agent" or mission.get("type") not in SAFE_AUTOSTART:
+                continue
+            self.app.missions.update(str(mission["id"]), {"status": "active"})
+            run = self.agents.mission_step(str(mission["id"]))
+            started.append(
+                {
+                    "kind": "mission_started",
+                    "mission_id": mission["id"],
+                    "agent_run_id": run["id"],
+                }
+            )
+            return started
+        for mission in self.app.missions.list_missions(status="active", limit=10):
+            detail = self.app.missions.get(str(mission["id"]))
+            if not detail:
+                continue
+            runs = detail.get("runs") or []
+            if any(str(item.get("status") or "") in {"queued", "running", "waiting"} for item in runs):
+                continue
+            step = self.app.missions.next_action(str(mission["id"]))
+            if step is None or str(step.get("owner") or "agent") != "agent":
+                continue
+            run = self.agents.mission_step(str(mission["id"]))
+            started.append(
+                {
+                    "kind": "mission_step",
+                    "mission_id": mission["id"],
+                    "agent_run_id": run["id"],
+                }
+            )
+            return started
+        return started
 
     def run_forever(self, interval: int = 60) -> None:
         log.info("worker %s started", self.holder)

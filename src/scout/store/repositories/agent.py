@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ...domain.clock import utc_now
+from ...domain.clock import day_key, utc_now
 from ...domain.ids import new_id
 from .base import BaseRepo
 
@@ -51,6 +51,13 @@ class AgentRepo(BaseRepo):
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         row = self.db.query_one("SELECT * FROM agent_runs WHERE id = ?", (run_id,))
         return self.decode(row, "metadata") if row else None
+
+    def tokens_today(self) -> int:
+        row = self.db.query_one(
+            "SELECT COALESCE(SUM(token_input + token_output), 0) AS total FROM agent_runs WHERE created_at >= ?",
+            (day_key(),),
+        )
+        return int((row or {}).get("total") or 0)
 
     def list_runs(self, *, kind: str = "", status: str = "", limit: int = 50) -> list[dict[str, Any]]:
         clauses: list[str] = []

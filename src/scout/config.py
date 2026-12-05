@@ -76,7 +76,7 @@ class Settings:
     smtp_port: int = 587
     smtp_user: str = ""
     user_agent: str = DEFAULT_USER_AGENT
-    max_jobs_per_source: int = 500
+    max_jobs_per_source: int = 50
     request_timeout_seconds: int = 20
     stale_after_days: int = 21
     log_level: str = "INFO"
@@ -208,7 +208,7 @@ def load_settings(home: Path | None = None, **overrides: Any) -> Settings:
         smtp_port=_int(email.get("smtp_port", 587), 587),
         smtp_user=str(email.get("smtp_user", "")),
         user_agent=str(sources.get("user_agent", DEFAULT_USER_AGENT)),
-        max_jobs_per_source=_int(sources.get("max_jobs_per_source", 500), 500),
+        max_jobs_per_source=_int(sources.get("max_jobs_per_source", 50), 50),
         request_timeout_seconds=_int(sources.get("request_timeout_seconds", 20), 20),
         stale_after_days=_int(sources.get("stale_after_days", 21), 21),
         log_level=_env("SCOUT_LOG_LEVEL", "INFO").upper(),

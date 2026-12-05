@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -143,7 +144,7 @@ def compose_cv(
     profile_data.get("preferences", {})
     job_text = " ".join(
         [str(job.get("title") or ""), str(job.get("company") or ""), str(job.get("description_text") or "")]
-        + [str(req.get("text") or "") for req in requirements]
+        + [str(req.get("quote") or req.get("text") or "") for req in requirements]
     )
     allowed_extra = " ".join(
         [
@@ -329,7 +330,8 @@ def compose_cover_letter(
     selected = achievements[:2] or experiences[:1]
     top_skills = ", ".join(str(fact.get("title") or "") for fact in skills[:4])
     company = str(job.get("company") or "your team")
-    title = str(job.get("title") or "this role")
+    raw_title = str(job.get("title") or "this role")
+    title = re.sub(r"\s*[-–—]?\s*(?:req(?:uisition)?\s*)?\d{3,}\s*$", "", raw_title).strip(" -–—") or raw_title
     greeting = "Dear hiring team," if tone != "formal" else "Dear Hiring Manager,"
     paragraphs: list[tuple[str, list[dict[str, Any]]]] = []
     if selected:
@@ -343,8 +345,12 @@ def compose_cover_letter(
         paragraphs.append((body, selected[1:]))
     if top_skills:
         req = next((r for r in requirements if r.get("kind") in {"must_have", "nice_to_have"}), None)
-        focus = str(req.get("text") or "").strip() if req else "the role's requirements"
-        paragraphs.append((f"The role's focus on {focus} matches my experience with {top_skills}.", skills[:4]))
+        focus = str(req.get("skill") or "").replace("_", " ").strip() if req else ""
+        if focus and focus.lower() not in {"unknown", "other"}:
+            sentence = f"The role's focus on {focus} matches my experience with {top_skills}."
+        else:
+            sentence = f"The role's requirements are a good match for my experience with {top_skills}."
+        paragraphs.append((sentence, skills[:4]))
     paragraphs.append((f"I would welcome the chance to discuss how my experience can help {company}.", []))
     lines = [greeting, ""]
     claims: list[dict[str, Any]] = []
