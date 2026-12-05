@@ -54,7 +54,7 @@ export function DocumentView({ id }: { id: string }) {
     onSuccess: () => { setNotice("Claim confirmed."); queryClient.invalidateQueries(); },
   });
   const approve = useMutation({
-    mutationFn: () => api.post<any>(`/api/generated-documents/${id}/approve-export`, { formats: ["md", "html"] }),
+    mutationFn: () => api.post<any>(`/api/generated-documents/${id}/approve-export`, { formats: ["md", "html", "pdf"] }),
     onSuccess: (data) => { setNotice("Approved and exported. Exact versions are now on the application."); queryClient.invalidateQueries(); },
   });
   if (doc.isLoading) return <Spinner label="Reading document" />;

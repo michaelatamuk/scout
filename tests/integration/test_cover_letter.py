@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from scout.application import tailoring
 from scout.worker.runtime import WorkerRuntime
 
@@ -12,6 +14,16 @@ def test_cover_letter_has_no_rejected_claims(demo_ctx) -> None:
     assert document["content_md"]
     assert document["claims"]
     assert all(claim["validation"] != "rejected" for claim in document["claims"])
+
+
+def test_pdf_export(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    document = tailoring.generate(demo_ctx, items[0]["id"], kinds=["cv"])["documents"][0]
+    result = tailoring.approve_export(demo_ctx, [document["id"]], formats=["pdf"])
+    files = result["result"]["files"]
+    assert files[0]["format"] == "pdf"
+    assert Path(files[0]["path"]).exists()
+    assert Path(files[0]["path"]).suffix == ".pdf"
 
 
 def test_daily_token_budget_is_computed(demo_ctx) -> None:

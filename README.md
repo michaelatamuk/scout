@@ -85,9 +85,9 @@ What is proven:
 - Model-written cover letters with claim validation and a deterministic
   fallback; the CV remains evidence-composed.
 - Follow-up drafts, an approval-gated local email outbox (optional SMTP), match
-  feedback, a learning summary, a daily token budget, and hash-bound export
-  approvals with a non-agent actor check.
-- 43 automated tests across domain, adapters, API, tools, missions, worker, and
+  feedback, a learning summary, a daily token budget, and hash-bound Markdown,
+  HTML and PDF export approvals with a non-agent actor check.
+- 46 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, IMAP inbox ingestion, verified live

@@ -89,7 +89,7 @@ def request_export_approval(
     formats: list[str] | None = None,
     note: str = "",
 ) -> dict[str, Any]:
-    formats = formats or ["md", "html"]
+    formats = formats or ["md", "html", "pdf"]
     docs = []
     for document_id in document_ids:
         doc = ctx.documents.get(document_id)
@@ -178,17 +178,81 @@ def decide(ctx: Context, approval_id: str, decision: str, note: str = "", actor:
     return updated
 
 
+def _pdf_font() -> str:
+    from pathlib import Path
+
+    candidates = [
+        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("C:/Windows/Fonts/segoeui.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+        Path("/Library/Fonts/Arial Unicode.ttf"),
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
+    return ""
+
+
+def _pdf_bytes(doc: dict[str, Any]) -> bytes:
+    try:
+        from fpdf import FPDF
+    except ImportError as exc:  # pragma: no cover - dependency is declared
+        raise StateError("PDF export requires fpdf2.") from exc
+
+    text = str(doc.get("content_md") or "")
+    if not text.strip():
+        raise StateError("Document has no Markdown content to convert to PDF.")
+    font_path = _pdf_font()
+    pdf = FPDF(format="A4")
+    pdf.set_auto_page_break(auto=True, margin=16)
+    pdf.add_page()
+    if font_path:
+        pdf.add_font("Scout", "", font_path)
+        family = "Scout"
+    else:
+        family = "Helvetica"
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            pdf.ln(3)
+            continue
+        size = 11
+        if line.startswith("# "):
+            line = line[2:].strip()
+            size = 18
+        elif line.startswith("## "):
+            line = line[3:].strip()
+            size = 14
+        elif line.startswith("### "):
+            line = line[4:].strip()
+            size = 12
+        elif line.startswith(("- ", "* ")):
+            line = "• " + line[2:].strip()
+        line = line.replace("**", "").replace("__", "")
+        if not font_path:
+            line = line.encode("latin-1", "replace").decode("latin-1")
+        pdf.set_font(family, size=size)
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(0, 6, line)
+        pdf.set_x(pdf.l_margin)
+    return bytes(pdf.output())
+
+
 def _write_export(ctx: Context, doc: dict[str, Any], fmt: str, approval_id: str) -> dict[str, Any]:
-    content = str(doc.get("content_md") or "") if fmt == "md" else str(doc.get("content_html") or "")
-    if not content:
-        raise StateError(f"Document {doc.get('id')} has no {fmt} content.")
     day = datetime.now(UTC).date().isoformat()
     directory = ctx.settings.exports_dir / day / str(doc["id"])
     directory.mkdir(parents=True, exist_ok=True)
     filename = f"{_safe_name(str(doc.get('title') or 'document'))}.{fmt}"
     path = directory / filename
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(content, encoding="utf-8")
+    if fmt == "pdf":
+        tmp.write_bytes(_pdf_bytes(doc))
+    else:
+        content = str(doc.get("content_md") or "") if fmt == "md" else str(doc.get("content_html") or "")
+        if not content:
+            raise StateError(f"Document {doc.get('id')} has no {fmt} content.")
+        tmp.write_text(content, encoding="utf-8")
     tmp.replace(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     ctx.documents.add_export(str(doc["id"]), fmt, str(path), digest, approval_id)
@@ -218,7 +282,7 @@ def execute(ctx: Context, approval_id: str, *, confirm: bool = False) -> dict[st
             expected_content = str((payload.get("content_sha256") or [""])[index] if index < len(payload.get("content_sha256") or []) else "")
             if expected_content and expected_content != str(doc.get("content_sha256") or content_hash(str(doc.get("content_md") or ""))):
                 raise StateError("Document content changed after approval; request a new approval.")
-            for fmt in payload.get("formats") or ["md", "html"]:
+            for fmt in payload.get("formats") or ["md", "html", "pdf"]:
                 files.append(_write_export(ctx, doc, str(fmt), approval_id))
                 ctx.documents.set_status(str(document_id), DocumentStatus.EXPORTED.value, approval_id=approval_id)
             app_id = payload.get("application_id") or doc.get("application_id")

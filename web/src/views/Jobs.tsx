@@ -110,7 +110,7 @@ export function JobView({ id }: { id: string }) {
     onSuccess: (data) => { setDocs(data.documents || []); setTab("tailor"); setNotice("Draft created. Review the claims and diff, then approve the export."); },
   });
   const approve = useMutation({
-    mutationFn: (documentId: string) => api.post(`/api/generated-documents/${documentId}/approve-export`, { formats: ["md", "html"] }),
+    mutationFn: (documentId: string) => api.post(`/api/generated-documents/${documentId}/approve-export`, { formats: ["md", "html", "pdf"] }),
     onSuccess: () => { setNotice("Approved and exported. The application now has the exact document version."); queryClient.invalidateQueries(); },
   });
 
