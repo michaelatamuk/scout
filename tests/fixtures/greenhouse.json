@@ -1,0 +1,14 @@
+{
+  "jobs": [
+    {
+      "id": 101,
+      "title": "Senior Backend Engineer",
+      "company_name": "Acme",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/101",
+      "location": {"name": "Tel Aviv, Israel"},
+      "updated_at": "2026-12-03T08:00:00Z",
+      "content": "<p>We need 5+ years of Python and PostgreSQL.</p><ul><li>Kubernetes is required</li><li>Kafka is a plus</li></ul>"
+    }
+  ],
+  "meta": {"total": 1}
+}

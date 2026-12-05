@@ -1,0 +1,293 @@
+"""openjiuwen runtime adapter: build the agent, run it, stream, interrupt, resume."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import threading
+from dataclasses import dataclass
+from typing import Any
+
+from ..application.context import Context
+from ..config import Settings
+from ..domain.errors import ConfigError, NotFound, StateError
+from ..log import get
+from .context import RunContext
+from .prompts import SYSTEM_PROMPT, goal_prompt
+from .tools import OUTBOUND_TOOLS, build_tools
+
+log = get("agent")
+
+SKILLS_DIR = __import__("pathlib").Path(__file__).resolve().parent / "skills"
+
+
+@dataclass
+class RuntimeResult:
+    run_id: str
+    status: str
+    output: str = ""
+    interrupt: dict[str, Any] | None = None
+
+
+class OpenJiuwenRuntime:
+    """One agent per run; tools are rebuilt with the run's context."""
+
+    def __init__(self, app: Context, settings: Settings | None = None) -> None:
+        self.app = app
+        self.settings = settings or app.settings
+        self._agents: dict[str, Any] = {}
+        self._lock = threading.RLock()
+        self._loop = asyncio.new_event_loop()
+        self._loop_thread = threading.Thread(
+            target=self._loop.run_forever,
+            name="scout-agent-loop",
+            daemon=True,
+        )
+        self._loop_thread.start()
+
+    def _submit(self, coro: Any) -> Any:
+        return asyncio.run_coroutine_threadsafe(coro, self._loop)
+
+    def run_sync(self, run_id: str) -> Any:
+        return self._submit(self.start(run_id)).result(timeout=self.settings.agent_timeout_seconds + 30)
+
+    def resume_sync(self, run_id: str, interrupt_id: str, response: dict[str, Any]) -> Any:
+        return self._submit(self.resume(run_id, interrupt_id, response)).result(
+            timeout=self.settings.agent_timeout_seconds + 30
+        )
+
+    # -- model config ----------------------------------------------------
+    def _model_config(self) -> dict[str, str]:
+        provider = self.settings.ai_provider or "DeepSeek"
+        if provider == "rules":
+            provider = "DeepSeek"
+        key = self.app.secret_value("llm_api_key")
+        if not key:
+            raise ConfigError(
+                "No model API key configured. Add it in Settings (secret llm_api_key) or set SCOUT_LLM_API_KEY."
+            )
+        base = self.settings.ai_base_url or "https://api.deepseek.com"
+        model = self.settings.ai_model or "deepseek-v4-flash"
+        return {"provider": provider, "api_key": key, "api_base": base, "model": model}
+
+    # -- build -----------------------------------------------------------
+    async def _build(self, run: dict[str, Any], run_ctx: RunContext) -> Any:
+        from openjiuwen.core.runner import Runner
+        from openjiuwen.core.single_agent import AgentCard, ReActAgent, ReActAgentConfig
+        from openjiuwen.harness.rails import AskUserRail, ConfirmInterruptRail
+
+        model = self._model_config()
+        agent = ReActAgent(
+            card=AgentCard(
+                id=f"scout-{run['id'][-10:]}",
+                name="Scout",
+                description="A private, evidence-backed personal career operator.",
+            )
+        )
+        config = (
+            ReActAgentConfig()
+            .configure_model_client(
+                provider=model["provider"],
+                api_key=model["api_key"],
+                api_base=model["api_base"],
+                model_name=model["model"],
+                verify_ssl=True,
+            )
+            .configure_prompt_template([{"role": "system", "content": SYSTEM_PROMPT}])
+            .configure_max_iterations(self.settings.agent_max_iterations)
+        )
+        agent.configure(config)
+        for tool in build_tools(run_ctx):
+            Runner.resource_mgr.add_tool(tool)
+            agent.ability_manager.add(tool.card)
+        await agent.register_rail(ConfirmInterruptRail(tool_names=sorted(OUTBOUND_TOOLS)))
+        await agent.register_rail(AskUserRail())
+        with self._lock:
+            self._agents[run["id"]] = agent
+        return agent
+
+    def _prompt(self, run: dict[str, Any]) -> str:
+        kind = str(run.get("kind") or "chat")
+        mission_text = ""
+        if run.get("mission_id"):
+            mission = self.app.missions.get(str(run["mission_id"]))
+            if mission:
+                from ..application.missions import mission_prompt
+
+                step = self.app.missions.next_action(str(run["mission_id"]))
+                mission_text = mission_prompt(mission, step)
+        if kind == "daily_brief":
+            from ..application.missions import chief_of_staff_prompt
+
+            return chief_of_staff_prompt(self.app)
+        return goal_prompt(kind, goal=str(run.get("goal") or ""), mission=mission_text)
+
+    # -- run -------------------------------------------------------------
+    async def start(self, run_id: str) -> RuntimeResult:
+        run = self.app.agent.get_run(run_id)
+        if run is None:
+            raise NotFound("Agent run")
+        self.app.agent.start_run(run_id)
+        self.app.agent.add_message(run_id, role="user", content=str(run.get("goal") or ""))
+        run_ctx = RunContext(
+            app=self.app,
+            run_id=run_id,
+            kind=str(run.get("kind") or "chat"),
+            goal=str(run.get("goal") or ""),
+            mission_id=str(run.get("mission_id") or ""),
+            max_tool_calls=self.settings.agent_max_tool_calls,
+        )
+        try:
+            agent = await self._build(run, run_ctx)
+            prompt = self._prompt(run)
+            result = await asyncio.wait_for(
+                agent.invoke({"query": prompt, "conversation_id": run_id}),
+                timeout=self.settings.agent_timeout_seconds,
+            )
+            return self._handle_result(run_id, result)
+        except TimeoutError:
+            self.app.agent.finish_run(run_id, status="failed", error="Agent run timed out")
+            self.app.agent.add_message(run_id, role="assistant", content="The agent run timed out.", visible=True)
+            return RuntimeResult(run_id=run_id, status="failed", output="timed out")
+        except Exception as exc:
+            message = str(exc)[:1000]
+            log.exception("agent run %s failed: %s", run_id, message)
+            self.app.agent.finish_run(run_id, status="failed", error=message)
+            self.app.agent.add_message(
+                run_id, role="assistant", content=f"The agent could not complete this run: {message}", visible=True
+            )
+            return RuntimeResult(run_id=run_id, status="failed", output=message)
+
+    def _handle_result(self, run_id: str, result: Any) -> RuntimeResult:
+        if not isinstance(result, dict):
+            result = {"output": str(result)}
+        run = self.app.agent.get_run(run_id) or {}
+        mission_id = str(run.get("mission_id") or "")
+        result_type = str(result.get("result_type") or "")
+        if result_type == "interrupt":
+            states = result.get("state") or []
+            payload = _serialize(states)
+            kind = "question" if "ask_user" in json.dumps(payload, ensure_ascii=False) else "approval"
+            interrupt = self.app.agent.create_interrupt(
+                run_id,
+                tool_call_id=_first_tool_call_id(payload),
+                kind=kind,
+                payload={"states": payload, "raw_type": "interrupt"},
+            )
+            self.app.agent.set_status(run_id, "waiting")
+            self.app.agent.add_message(
+                run_id,
+                role="assistant",
+                content="I need your decision before I continue. Review the paused action.",
+                visible=True,
+            )
+            if mission_id:
+                self.app.missions.update(mission_id, {"status": "waiting"})
+                for step in self.app.missions.steps(mission_id):
+                    if step.get("status") == "running" and str(step.get("agent_run_id") or "") == run_id:
+                        self.app.missions.update_step(str(step["id"]), {"status": "waiting"})
+            return RuntimeResult(run_id=run_id, status="waiting", interrupt=interrupt)
+        output = str(result.get("output") or result.get("content") or result.get("message") or "")
+        self.app.agent.add_message(run_id, role="assistant", content=output, visible=True)
+        self.app.agent.finish_run(run_id, status="succeeded", summary=output)
+        if mission_id:
+            self.app.missions.update(mission_id, {"status": "active"})
+            for step in self.app.missions.steps(mission_id):
+                if (
+                    step.get("status") in {"running", "waiting"}
+                    and str(step.get("agent_run_id") or "") == run_id
+                    and step.get("owner") == "agent"
+                ):
+                    self.app.missions.update_step(str(step["id"]), {"status": "done", "output": {"summary": output[:2000]}})
+                    self.app.missions.add_event(mission_id, "step.completed", f"Completed: {step.get('title')}", agent_run_id=run_id)
+        return RuntimeResult(run_id=run_id, status="succeeded", output=output)
+
+    async def resume(self, run_id: str, interrupt_id: str, response: dict[str, Any]) -> RuntimeResult:
+        from openjiuwen.core.session.interaction.interactive_input import InteractiveInput
+
+        run = self.app.agent.get_run(run_id)
+        if run is None:
+            raise NotFound("Agent run")
+        interrupt = self.app.agent.get_interrupt(interrupt_id)
+        if interrupt is None or interrupt.get("status") != "open":
+            raise StateError("The interrupt is not open.")
+        tool_call_id = _first_tool_call_id(interrupt.get("payload") or {})
+        with self._lock:
+            agent = self._agents.get(run_id)
+        if agent is None:
+            raise StateError("The agent session is no longer in memory; re-run the mission.")
+        interactive = InteractiveInput()
+        if tool_call_id:
+            interactive.update(tool_call_id, response)
+        else:
+            interactive = InteractiveInput(response)
+        try:
+            self.app.agent.set_status(run_id, "running")
+            self.app.agent.resolve_interrupt(interrupt_id, response)
+            result = await asyncio.wait_for(
+                agent.invoke({"query": interactive, "conversation_id": run_id}),
+                timeout=self.settings.agent_timeout_seconds,
+            )
+            return self._handle_result(run_id, result)
+        except Exception as exc:
+            message = str(exc)[:1000]
+            self.app.agent.finish_run(run_id, status="failed", error=message)
+            self.app.agent.add_message(run_id, role="assistant", content=f"Resume failed: {message}", visible=True)
+            return RuntimeResult(run_id=run_id, status="failed", output=message)
+
+    def cancel(self, run_id: str) -> None:
+        with self._lock:
+            agent = self._agents.get(run_id)
+        # openjiuwen cancellation is session-scoped; mark and stop future resume.
+        self.app.agent.set_status(run_id, "cancelled")
+        self.app.agent.finish_run(run_id, status="cancelled", summary="Cancelled by user")
+        if agent is not None:
+            with contextlib.suppress(Exception):
+                agent._scout_cancelled = True
+
+    # -- background ------------------------------------------------------
+    def start_background(self, run_id: str) -> None:
+        self._submit(self.start(run_id))
+
+    def resume_background(self, run_id: str, interrupt_id: str, response: dict[str, Any]) -> None:
+        self._submit(self.resume(run_id, interrupt_id, response))
+
+
+def _serialize(value: Any) -> Any:
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    if isinstance(value, dict):
+        return {str(key): _serialize(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_serialize(item) for item in value]
+    if hasattr(value, "model_dump"):
+        try:
+            return _serialize(value.model_dump(mode="json"))
+        except Exception:
+            pass
+    if hasattr(value, "dict"):
+        try:
+            return _serialize(value.dict())
+        except Exception:
+            pass
+    if hasattr(value, "__dict__"):
+        return _serialize(vars(value))
+    return str(value)
+
+
+def _first_tool_call_id(payload: Any) -> str:
+    if isinstance(payload, dict):
+        for key in ("tool_call_id", "id"):
+            if payload.get(key):
+                return str(payload[key])
+        for value in payload.values():
+            found = _first_tool_call_id(value)
+            if found:
+                return found
+    elif isinstance(payload, list):
+        for value in payload:
+            found = _first_tool_call_id(value)
+            if found:
+                return found
+    return ""

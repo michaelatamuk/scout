@@ -1,0 +1,12 @@
+[
+  {
+    "id": "lever-1",
+    "text": "Backend Developer",
+    "hostedUrl": "https://jobs.lever.co/acme/lever-1",
+    "applyUrl": "https://jobs.lever.co/acme/lever-1/apply",
+    "createdAt": 1796313600000,
+    "categories": {"location": "Remote - Israel", "commitment": "Full-time"},
+    "descriptionPlain": "Python and FastAPI. PostgreSQL. Remote from Israel.",
+    "description": "<p>Python and FastAPI. PostgreSQL. Remote from Israel.</p>"
+  }
+]

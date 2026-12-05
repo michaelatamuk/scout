@@ -1,0 +1,81 @@
+"""Background worker: scheduled agent goals and catch-up."""
+
+from __future__ import annotations
+
+import threading
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from ..agent.service import AgentService
+from ..application.context import Context
+from ..application.sources import scan_all
+from ..domain.clock import parse_time, utc_now
+from ..log import get
+
+log = get("worker")
+
+
+class WorkerRuntime:
+    def __init__(self, app: Context, holder: str | None = None) -> None:
+        self.app = app
+        self.agents = AgentService(app)
+        self.holder = holder or f"worker-{uuid.uuid4().hex[:10]}"
+        self._stop = threading.Event()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def run_once(self) -> dict[str, Any]:
+        if not self.app.ops.acquire_lease(self.holder, ttl_seconds=1800):
+            return {"ok": False, "reason": "lease_held"}
+        reconciled = self.app.ops.reconcile_runs()
+        results: list[dict[str, Any]] = []
+        try:
+            datetime.now(UTC)
+            last_scan = self.app.ops.last_success("scan")
+            scan_due = last_scan is None or _elapsed_hours(last_scan.get("finished_at")) >= self.app.settings.scan_interval_hours
+            if scan_due:
+                run_id = self.app.ops.create_run("scan", utc_now(), catch_up=last_scan is not None)
+                self.app.ops.start_run(run_id)
+                try:
+                    result = scan_all(self.app, trigger="worker", catch_up=last_scan is not None)
+                    self.app.ops.finish_run(run_id, "ok", detail=result)
+                    results.append({"kind": "scan", "run_id": run_id, **result})
+                except Exception as exc:
+                    self.app.ops.finish_run(run_id, "failed", error=str(exc))
+                    results.append({"kind": "scan", "run_id": run_id, "error": str(exc)})
+            brief = self.app.ops.get_brief(datetime.now(UTC).date().isoformat())
+            if brief is None:
+                run = self.agents.daily_brief()
+                results.append({"kind": "daily_brief", "agent_run_id": run["id"]})
+            due = self.app.applications.due_followups(utc_now())
+            if due:
+                run = self.agents.followup_review()
+                results.append({"kind": "followup", "agent_run_id": run["id"], "due": len(due)})
+            self.app.ops.renew_lease(self.holder, ttl_seconds=1800)
+            return {"ok": True, "holder": self.holder, "reconciled": reconciled, "results": results}
+        finally:
+            self.app.ops.release_lease(self.holder)
+
+    def run_forever(self, interval: int = 60) -> None:
+        log.info("worker %s started", self.holder)
+        while not self._stop.is_set():
+            try:
+                result = self.run_once()
+                log.info("worker tick: %s", result)
+            except Exception:
+                log.exception("worker tick failed")
+            self._stop.wait(max(5, interval))
+
+    def start_background(self, interval: int = 60) -> threading.Thread:
+        thread = threading.Thread(target=self.run_forever, args=(interval,), name="scout-worker", daemon=True)
+        thread.start()
+        return thread
+
+
+def _elapsed_hours(value: str | None) -> float:
+    parsed = parse_time(value)
+    if parsed is None:
+        return 10_000.0
+    return (datetime.now(UTC) - parsed).total_seconds() / 3600

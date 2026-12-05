@@ -1,0 +1,17 @@
+{
+  "jobs": [
+    {
+      "id": "ashby-1",
+      "title": "Staff Platform Engineer",
+      "location": "Herzliya, Israel",
+      "secondaryLocations": [],
+      "employmentType": "FullTime",
+      "descriptionHtml": "<p>Deep Kubernetes and Terraform experience required.</p>",
+      "descriptionPlain": "Deep Kubernetes and Terraform experience required.",
+      "publishedAt": "2026-12-02T08:00:00Z",
+      "jobUrl": "https://jobs.ashbyhq.com/acme/ashby-1",
+      "applyUrl": "https://jobs.ashbyhq.com/acme/ashby-1/apply",
+      "isRemote": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+  <channel>
+    <title>Acme Jobs</title>
+    <item>
+      <title>Backend Engineer</title>
+      <link>https://example.test/jobs/rss-1</link>
+      <guid>rss-1</guid>
+      <description>Python, PostgreSQL, remote from Israel.</description>
+      <pubDate>Wed, 03 Dec 2026 08:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

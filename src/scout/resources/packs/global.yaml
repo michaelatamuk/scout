@@ -1,0 +1,127 @@
+id: global
+name: Global
+version: 1
+countries: []
+default_country: ""
+cities: []
+languages: [en]
+currency: USD
+salary_periods: [year, month, hour]
+notes:
+  - "Official APIs, RSS, and the user's own email alerts are preferred."
+  - "Company ATS boards are configured per company; no site-wide crawling."
+sources:
+  - slug: greenhouse
+    name: Greenhouse
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: []
+    credential_ref: ""
+    config:
+      board_token: ""
+    notes: "Public board API. Add a company board token."
+  - slug: lever
+    name: Lever
+    adapter: lever
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: []
+    config:
+      site: ""
+    notes: "Public postings API. Add a company site name."
+  - slug: ashby
+    name: Ashby
+    adapter: ashby
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: []
+    config:
+      board: ""
+    notes: "Public job-board API. Add a company board name."
+  - slug: workable
+    name: Workable
+    adapter: workable
+    mode: api
+    compliance: allowed
+    enabled: false
+    country_codes: []
+    config:
+      account: ""
+    notes: "Public widget API; best-effort if the provider changes."
+  - slug: rss
+    name: RSS / Atom feed
+    adapter: rss
+    mode: rss
+    compliance: allowed
+    enabled: false
+    country_codes: []
+    config:
+      feed_url: ""
+      company: ""
+      country: ""
+    notes: "Public feed. Add a jobs feed or a company feed that publishes job items."
+  - slug: adzuna
+    name: Adzuna
+    adapter: adzuna
+    mode: api
+    compliance: credentialed
+    enabled: false
+    country_codes: [GB, US, DE, FR, NL, AU, CA, IN, SG, ZA, BR, MX, AT, BE, CH, ES, IT, NZ, PL]
+    credential_ref: adzuna_app_key
+    config:
+      country: gb
+      what: ""
+      where: ""
+      app_id: ""
+    notes: "Requires Adzuna app id/key. Country coverage varies; Israel is not assumed."
+  - slug: jooble
+    name: Jooble
+    adapter: jooble
+    mode: api
+    compliance: credentialed
+    enabled: false
+    country_codes: []
+    credential_ref: jooble_api_key
+    config:
+      keywords: ""
+      location: ""
+    notes: "Requires a Jooble API key."
+  - slug: careerjet
+    name: Careerjet
+    adapter: careerjet
+    mode: api
+    compliance: credentialed
+    enabled: false
+    country_codes: []
+    credential_ref: careerjet_affid
+    config:
+      locale: en_GB
+      keywords: ""
+      location: ""
+    notes: "Requires a Careerjet affiliate id."
+  - slug: manual
+    name: Manual / pasted link
+    adapter: manual
+    mode: manual
+    compliance: manual
+    enabled: true
+    country_codes: []
+    config:
+      allow_manual_fetch: true
+    notes: "A single user-provided URL, fetched only under robots/SSRF policy, or stored with pasted text."
+  - slug: email-alerts
+    name: Email job alerts
+    adapter: email
+    mode: email
+    compliance: allowed
+    enabled: false
+    country_codes: []
+    credential_ref: imap_password
+    config:
+      folder: INBOX
+      sender_hints: []
+    notes: "Optional read-only IMAP. Disabled by default; snippets only."

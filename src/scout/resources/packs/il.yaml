@@ -1,0 +1,179 @@
+id: il
+name: Israel
+version: 1
+countries: [IL]
+default_country: IL
+cities:
+  - name: Tel Aviv
+    aliases: [Tel Aviv-Yafo, תל אביב, תל אביב-יפו, ת״א, ת"א]
+    country: IL
+  - name: Ramat Gan
+    aliases: [רמת גן]
+    country: IL
+  - name: Givatayim
+    aliases: [גבעתיים]
+    country: IL
+  - name: Herzliya
+    aliases: [הרצליה]
+    country: IL
+  - name: Ra'anana
+    aliases: [רעננה]
+    country: IL
+  - name: Kfar Saba
+    aliases: [כפר סבא]
+    country: IL
+  - name: Netanya
+    aliases: [נתניה]
+    country: IL
+  - name: Jerusalem
+    aliases: [ירושלים]
+    country: IL
+  - name: Haifa
+    aliases: [חיפה]
+    country: IL
+  - name: Beer Sheva
+    aliases: [Be'er Sheva, באר שבע]
+    country: IL
+  - name: Ashdod
+    aliases: [אשדוד]
+    country: IL
+languages: [he, en]
+currency: ILS
+salary_periods: [month, year]
+notes:
+  - "Most Israeli boards are assisted; Scout opens a search, it does not crawl them."
+  - "Hebrew and English are both common. Do not assume English-only roles."
+  - "Work authorization is a hard constraint for many candidates."
+sources:
+  - slug: alljobs
+    name: AllJobs
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: [IL]
+    config:
+      search_url_template: "https://www.alljobs.co.il/SearchResultsGuest.aspx?page=1&position={query}"
+      allow_manual_fetch: true
+    notes: "Israel's largest board. Assisted search only; no crawling of search/API paths."
+  - slug: drushim
+    name: Drushim
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: [IL]
+    config:
+      search_url_template: "https://www.drushim.co.il/jobs/search/{query_path}/"
+      allow_manual_fetch: true
+    notes: "Large Hebrew board. Assisted search only; robots disallows several job API paths."
+  - slug: jobmaster
+    name: JobMaster
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: [IL]
+    config:
+      search_url_template: "https://www.jobmaster.co.il/jobs/?q={query}"
+      allow_manual_fetch: true
+    notes: "Assisted. Robots disallows /api/."
+  - slug: jobnet
+    name: JobNet
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: [IL]
+    config:
+      search_url_template: "https://www.jobnet.co.il/defaultEng.aspx?keyword={query}"
+      allow_manual_fetch: true
+    notes: "Assisted. No public jobs API."
+  - slug: geektime
+    name: GeekTime
+    adapter: rss
+    mode: rss
+    compliance: allowed
+    enabled: false
+    country_codes: [IL]
+    config:
+      feed_url: "https://www.geektime.co.il/feed/"
+      company: GeekTime
+      country: IL
+      job_like_only: true
+    notes: "A tech publication RSS feed, not a jobs inventory. Disabled by default; only job-like items."
+  - slug: comeet
+    name: Comeet career pages
+    adapter: comeet
+    mode: api
+    compliance: credentialed
+    enabled: false
+    country_codes: [IL]
+    credential_ref: comeet_token
+    config:
+      company_uid: ""
+    notes: "Public careers API requires a company UID/token. Add each employer you care about."
+  - slug: janglo
+    name: Janglo
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: [IL]
+    config:
+      search_url_template: "https://www.janglo.net/index.php?option=com_community&view=search&q={query}"
+      allow_manual_fetch: true
+    notes: "Community board; assisted/manual."
+  - slug: nefesh-bnefesh
+    name: Nefesh B'Nefesh
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: [IL]
+    config:
+      search_url_template: "https://www.nbn.org.il/community/jobs/?search={query}"
+      allow_manual_fetch: true
+    notes: "Aliyah-focused board; assisted."
+  - slug: linkedin
+    name: LinkedIn Jobs (user-assisted)
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: []
+    config:
+      search_url_template: "https://www.linkedin.com/jobs/search/?keywords={query}&location={location}"
+      allow_manual_fetch: false
+    notes: "Never crawled or automated. Scout opens a search; store pasted text only."
+  - slug: indeed
+    name: Indeed (user-assisted)
+    adapter: assisted
+    mode: assisted
+    compliance: assisted
+    enabled: true
+    country_codes: []
+    config:
+      search_url_template: "https://www.indeed.com/jobs?q={query}&l={location}"
+      allow_manual_fetch: false
+    notes: "Never automated. Store pasted text only."
+  - slug: facebook-groups
+    name: Facebook groups (manual)
+    adapter: manual
+    mode: manual
+    compliance: manual
+    enabled: true
+    country_codes: [IL]
+    config:
+      allow_manual_fetch: false
+    notes: "Copy a post/URL manually. No Meta integration in v1."
+  - slug: telegram-groups
+    name: Telegram groups (manual)
+    adapter: manual
+    mode: manual
+    compliance: manual
+    enabled: true
+    country_codes: [IL]
+    config:
+      allow_manual_fetch: false
+    notes: "Copy a post/URL manually. No Telegram client in v1."

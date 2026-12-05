@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+/build/
+/dist/
+web/dist/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Node / web build artifacts (the built dist is committed for the wheel)
+web/node_modules/
+web/test-results/
+web/playwright-report/
+web/.vite/
+
+# Local data, secrets, personal documents
+data/
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.key
+key
+exports/
+backups/
+logs/
+files/
+SCOUT_HOME/
+*.pdf
+*.docx
+*.doc
+*.rtf
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Test/coverage artifacts
+.pytest_cache/
+.hypothesis/
+test-results/
+playwright-report/
+
+# Demo data is fictional; real CVs and personal data must never be committed.

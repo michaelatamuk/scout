@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import asyncio
+
+from scout.agent.context import RunContext
+from scout.agent.tools import build_tools
+from scout.application import missions as mission_service
+
+
+def test_mission_lifecycle(demo_ctx) -> None:
+    mission = mission_service.create(
+        demo_ctx,
+        type="market_scan",
+        title="Scan the market",
+        goal="Find backend roles",
+        priority=1,
+    )
+    assert mission["status"] == "active"
+    assert mission["steps"]
+    planned = mission_service.set_plan(
+        demo_ctx,
+        mission["id"],
+        [{"title": "Scan", "owner": "agent"}, {"title": "Review", "owner": "human"}],
+    )
+    assert len(planned["steps"]) == 2
+    completed = mission_service.complete_step(demo_ctx, mission["id"], planned["steps"][0]["id"], "done")
+    assert completed["status"] == "done"
+    assert mission_service.get(demo_ctx, mission["id"])["events"]
+
+
+def test_tools_build_and_read(demo_ctx) -> None:
+    run = demo_ctx.agent.create_run(
+        kind="chat",
+        goal="test",
+        session_id="test",
+        model_provider="DeepSeek",
+        model_name="deepseek-v4-flash",
+        prompt_version="1",
+    )
+    ctx = RunContext(app=demo_ctx, run_id=run["id"], kind="chat", goal="test")
+    tools = {tool.card.name: tool for tool in build_tools(ctx)}
+    assert "context_get" in tools
+    assert "missions" in tools
+    assert "documents_compose" in tools
+    assert "jobs_search" in tools
+    result = asyncio.run(tools["context_get"].invoke({}))
+    assert result["ok"] is True
+    missions = asyncio.run(tools["missions"].invoke({"action": "list"}))
+    assert missions["ok"] is True
+    assert missions["data"]
+
+
+def test_assisted_source_search_by_slug(demo_ctx) -> None:
+    from scout.agent.context import RunContext
+    from scout.agent.tools import build_tools
+
+    run = demo_ctx.agent.create_run(
+        kind="chat", goal="test", session_id="test", model_provider="DeepSeek", model_name="deepseek-v4-flash", prompt_version="1"
+    )
+    ctx = RunContext(app=demo_ctx, run_id=run["id"], kind="chat", goal="test")
+    tools = {tool.card.name: tool for tool in build_tools(ctx)}
+    result = asyncio.run(tools["sources"].invoke({"action": "search_link", "source_id": "alljobs", "query": "backend"}))
+    assert result["ok"] is True
+    assert "alljobs.co.il" in result["data"]["url"]
+
+
+def test_worker_once_with_demo(demo_ctx) -> None:
+    from scout.worker.runtime import WorkerRuntime
+
+    worker = WorkerRuntime(demo_ctx, holder="test-worker")
+    result = worker.run_once()
+    assert result["ok"] is True

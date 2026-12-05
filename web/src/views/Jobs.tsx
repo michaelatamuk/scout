@@ -1,0 +1,231 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, errorMessage } from "../api";
+import { Button, Empty, Icon, InlineError, Markdown, Pill, ScoreRing, SectionHead, Spinner, StatePill } from "../components";
+import { relative, salary, titleCase, verdictClass } from "../format";
+import { href, navigate } from "../router";
+import type { Document, Job, Match } from "../types";
+
+export function JobsView() {
+  const queryClient = useQueryClient();
+  const [q, setQ] = useState("");
+  const [remote, setRemote] = useState("");
+  const [url, setUrl] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
+  const jobs = useQuery<{ items: Job[]; total: number }>({
+    queryKey: ["jobs", q, remote],
+    queryFn: () => api.get(`/api/jobs?q=${encodeURIComponent(q)}&remote=${encodeURIComponent(remote)}&limit=100`),
+  });
+  const importJob = useMutation({
+    mutationFn: () => api.post("/api/jobs/import", { url }),
+    onSuccess: () => { setUrl(""); setImportOpen(false); queryClient.invalidateQueries({ queryKey: ["jobs"] }); },
+  });
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">Discovery → decision</div>
+          <h1>Jobs</h1>
+          <p>Scout's evaluated roles. Each one has a ready score, a potential score, and evidence from both the posting and your facts.</p>
+        </div>
+        <div className="actions">
+          <Button variant="ghost" onClick={() => setImportOpen(!importOpen)}><Icon name="link" size={16} /> Paste job link</Button>
+          <Button variant="primary" href="/agent"><Icon name="spark" size={16} /> Ask Scout</Button>
+        </div>
+      </div>
+
+      {importOpen && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <SectionForm url={url} setUrl={setUrl} onSubmit={() => importJob.mutate()} pending={importJob.isPending} />
+          <InlineError error={importJob.error} />
+        </div>
+      )}
+
+      <div className="card" style={{ padding: 12, marginBottom: 14 }}>
+        <div className="row wrap">
+          <div className="field grow"><label>Search</label><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, company, skill" /></div>
+          <div className="field"><label>Mode</label><select value={remote} onChange={(e) => setRemote(e.target.value)}><option value="">Any</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option><option value="onsite">On-site</option></select></div>
+          <div className="small muted" style={{ alignSelf: "end", paddingBottom: 9 }}>{jobs.data?.total ?? 0} jobs</div>
+        </div>
+      </div>
+
+      {jobs.isLoading && <Spinner label="Loading jobs" />}
+      {jobs.error && <InlineError error={jobs.error} />}
+      {(jobs.data?.items || []).length === 0 && !jobs.isLoading ? (
+        <Empty title="No jobs yet" action={<Button variant="primary" onClick={() => setImportOpen(true)}>Paste a job link</Button>}>
+          Configure a fetchable source, run a market-scan mission, or paste a job URL.
+        </Empty>
+      ) : (
+        <div className="card flush">
+          {(jobs.data?.items || []).map((job) => (
+            <a key={job.id} href={href(`/jobs/${job.id}`)} className="job-row" style={{ textDecoration: "none", color: "inherit" }}>
+              <ScoreRing score={job.match?.score ?? 0} potential={job.match?.potential ?? 0} verdict={job.match?.verdict} size={54} />
+              <div>
+                <div className="row wrap"><span className="job-title">{job.title}</span><span className="small muted">{job.company}</span></div>
+                <div className="job-meta">{job.location || "Location not stated"} · {titleCase(job.remote_mode)} · {salary(job.salary)} · {relative(job.posted_at)}</div>
+                {job.match?.summary && <div className="job-why">{job.match.summary}</div>}
+              </div>
+              <div className="job-actions">
+                <StatePill state={job.match?.verdict} />
+                <Icon name="chevron" size={15} />
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function SectionForm({ url, setUrl, onSubmit, pending }: { url: string; setUrl: (v: string) => void; onSubmit: () => void; pending: boolean }) {
+  return (
+    <>
+      <div className="field"><label>Job URL</label><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://company.com/jobs/..." /></div>
+      <div className="actions" style={{ marginTop: 10 }}><Button variant="primary" onClick={onSubmit} disabled={!url.trim() || pending}>{pending ? "Importing…" : "Import"}</Button><span className="small muted">Restricted hosts store the URL and pasted text; Scout never crawls LinkedIn/Indeed.</span></div>
+    </>
+  );
+}
+
+export function JobView({ id }: { id: string }) {
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<"match" | "posting" | "tailor">("match");
+  const [docs, setDocs] = useState<Document[]>([]);
+  const [notice, setNotice] = useState("");
+  const job = useQuery<Job>({ queryKey: ["job", id], queryFn: () => api.get(`/api/jobs/${id}`) });
+  const match = useQuery<Match>({ queryKey: ["match", id], queryFn: () => api.get(`/api/jobs/${id}/match`) });
+  const state = useMutation({
+    mutationFn: (inbox_state: string) => api.patch(`/api/jobs/${id}/state`, { inbox_state }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  const application = useMutation({
+    mutationFn: () => api.post(`/api/jobs/${id}/application`, { job_id: id, state: "shortlisted" }),
+    onSuccess: (data: any) => navigate(`/applications/${data.id}`),
+  });
+  const tailor = useMutation({
+    mutationFn: () => api.post<{ documents: Document[] }>(`/api/jobs/${id}/tailor`, { kinds: ["cv", "cover_letter"] }),
+    onSuccess: (data) => { setDocs(data.documents || []); setTab("tailor"); setNotice("Draft created. Review the claims and diff, then approve the export."); },
+  });
+  const approve = useMutation({
+    mutationFn: (documentId: string) => api.post(`/api/generated-documents/${documentId}/approve-export`, { formats: ["md", "html"] }),
+    onSuccess: () => { setNotice("Approved and exported. The application now has the exact document version."); queryClient.invalidateQueries(); },
+  });
+
+  if (job.isLoading) return <Spinner label="Reading job" />;
+  if (job.error || !job.data) return <Empty title="Job not found"><a href={href("/jobs")}>Back to jobs</a></Empty>;
+  const j = job.data;
+  const m = match.data || j.match;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div className="row wrap" style={{ marginBottom: 6 }}><Pill>{j.source?.name || "job"}</Pill><span className="small muted">{relative(j.posted_at)} · {j.status}</span></div>
+          <h1>{j.title}</h1>
+          <p>{j.company} · {j.location || "Location not stated"} · {titleCase(j.remote_mode)} · {salary(j.salary)}</p>
+        </div>
+        <div className="actions">
+          <Button variant="ghost" onClick={() => state.mutate("shortlisted")}><Icon name="star" size={15} /> Shortlist</Button>
+          <Button variant="ghost" onClick={() => state.mutate("hidden")}>Hide</Button>
+          <Button variant="primary" onClick={() => application.mutate()} disabled={application.isPending}>Start application</Button>
+        </div>
+      </div>
+
+      <div className="grid jobs">
+        <div>
+          <div className="card">
+            <div className="between">
+              <div className="row"><ScoreRing score={m?.score ?? 0} potential={m?.potential} verdict={m?.verdict} size={72} /><div><h2 style={{ fontSize: 22 }}>{m?.verdict || "Not scored"}</h2><div className="small muted">ready {m?.score ?? 0} · potential {m?.potential ?? 0}</div></div></div>
+              <Button variant="primary" onClick={() => tailor.mutate()} disabled={tailor.isPending}><Icon name="file" size={15} /> {tailor.isPending ? "Drafting…" : "Tailor CV + letter"}</Button>
+            </div>
+            {m?.summary && <p className="serif" style={{ fontSize: 18, marginTop: 18 }}>{m.summary}</p>}
+            {notice && <div className="card soft" style={{ marginTop: 12 }}><span className="small">{notice}</span></div>}
+            <InlineError error={tailor.error || approve.error || application.error} />
+            <div className="tabs">
+              <button className={`tab ${tab === "match" ? "active" : ""}`} onClick={() => setTab("match")}>Match evidence</button>
+              <button className={`tab ${tab === "posting" ? "active" : ""}`} onClick={() => setTab("posting")}>Posting</button>
+              <button className={`tab ${tab === "tailor" ? "active" : ""}`} onClick={() => setTab("tailor")}>Tailor ({docs.length})</button>
+            </div>
+            {tab === "match" && <MatchPanel match={m} />}
+            {tab === "posting" && <Markdown text={j.description_md || j.description_text || "No description stored."} />}
+            {tab === "tailor" && <TailorPanel docs={docs} onApprove={(documentId) => approve.mutate(documentId)} />}
+          </div>
+        </div>
+
+        <aside className="stack">
+          <section className="card">
+            <SectionHead eyebrow="Why this score" title="Components" />
+            <div className="bars">
+              {(m?.components || []).map((component) => (
+                <div className="bar-row" key={component.key}>
+                  <span>{component.label}</span>
+                  <span className="bar"><i style={{ width: `${Math.round(100 * component.awarded / Math.max(1, component.max))}%` }} /></span>
+                  <strong>{component.awarded}/{component.max}</strong>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="card">
+            <SectionHead eyebrow="Posting" title="Source" />
+            <div className="stack small">
+              <div className="between"><span className="muted">source</span><span>{j.source?.name || "manual"}</span></div>
+              <div className="between"><span className="muted">apply</span><a href={j.apply_url || j.url} target="_blank" rel="noreferrer noopener">open original ↗</a></div>
+              <div className="between"><span className="muted">seniority</span><span>{j.seniority || "unknown"}</span></div>
+              <div className="between"><span className="muted">visa</span><span>{j.visa_sponsorship || "not stated"}</span></div>
+            </div>
+          </section>
+          <section className="card clay">
+            <div className="eyebrow">Trust</div>
+            <p className="small" style={{ margin: 0 }}>Scout does not submit applications. It prepares the exact document versions and opens the ATS page; you submit.</p>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function MatchPanel({ match }: { match?: Match | null }) {
+  if (!match) return <p className="muted">No match yet. Ask Scout to explain this role.</p>;
+  const groups = ["support", "gap", "risk"];
+  return (
+    <div className="evidence-list">
+      {groups.map((polarity) => {
+        const rows = (match.evidence || []).filter((e) => e.polarity === polarity);
+        if (!rows.length) return null;
+        return (
+          <div key={polarity}>
+            <div className="eyebrow" style={{ marginTop: 12 }}>{polarity}</div>
+            {rows.slice(0, 7).map((e) => (
+              <div className={`evidence ${polarity}`} key={e.id}>
+                {e.job_quote && <div className="job-line">“{e.job_quote}”</div>}
+                {e.fact_quote && <div className="fact-line">Your evidence: {e.fact_quote}</div>}
+                <div className="small muted">{e.explanation}</div>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {(!match.evidence || match.evidence.length === 0) && <p className="muted">No evidence rows; the posting may be too short.</p>}
+    </div>
+  );
+}
+
+function TailorPanel({ docs, onApprove }: { docs: Document[]; onApprove: (id: string) => void }) {
+  if (!docs.length) return <p className="muted">No draft yet. Use “Tailor CV + letter”.</p>;
+  return (
+    <div className="stack">
+      {docs.map((doc) => (
+        <div className="card" key={doc.id}>
+          <div className="between"><div><strong>{doc.title}</strong><div className="small muted">{doc.kind} · v{doc.version} · {doc.model_provider}</div></div><Button variant="primary" onClick={() => onApprove(doc.id)}>Approve & export</Button></div>
+          <div className="row wrap small" style={{ margin: "8px 0" }}>
+            <Pill tone={(doc.claims || []).some((c) => c.validation === "rejected") ? "bad" : "good"}>{doc.claims?.length || 0} claims</Pill>
+            {(doc.warnings || []).map((w) => <span className="small muted" key={w}>{w}</span>)}
+          </div>
+          <div className="diff">
+            {((String(doc.diff?.unified || "")).split("\n")).slice(0, 60).map((line: string, index: number) => (
+              <div key={index} className={line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : line.startsWith("@@") ? "hunk" : ""}>{line || " "}</div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
