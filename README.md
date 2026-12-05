@@ -84,15 +84,16 @@ What is proven:
   and stops at the human approval/submit step.
 - Model-written cover letters with claim validation and a deterministic
   fallback; the CV remains evidence-composed.
-- Follow-up drafts, an approval-gated local email outbox (optional SMTP), match
-  feedback, a learning summary, a daily token budget, and hash-bound Markdown,
-  HTML and PDF export approvals with a non-agent actor check.
-- 46 automated tests across domain, adapters, API, tools, missions, worker, and
+- Follow-up drafts, an approval-gated local email outbox (optional SMTP), a local
+  `.eml` inbox with optional IMAP sync, match feedback, a learning summary, a
+  daily token budget, and hash-bound Markdown, HTML and PDF export approvals
+  with a non-agent actor check.
+- 48 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
-What is not done yet: live form submission, IMAP inbox ingestion, verified live
-SMTP delivery, native openjiuwen skill loading (a custom `skills` tool is used
-instead), and a hardened multi-user deployment. See
+What is not done yet: live form submission, verified live SMTP delivery, native
+openjiuwen skill loading (a custom `skills` tool is used instead), and a hardened
+multi-user deployment. See
 [roadmap](docs/plan/v2/16-roadmap-risks-open-questions.md).
 
 ## Quick start
