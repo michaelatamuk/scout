@@ -33,6 +33,7 @@ from ...application import learning, matching, tailoring
 from ...application import missions as mission_service
 from ...application import onboarding as onboarding_service
 from ...application import profile as profile_service
+from ...application import research as research_service
 from ...application import sources as source_service
 from ...application.context import open_context
 from ...config import Settings, load_settings
@@ -462,6 +463,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/jobs/import")
     def import_job(body: ImportJob) -> dict[str, Any]:
         return source_service.import_url(ctx, body.url, description=body.description, company=body.company, title=body.title)
+
+    @app.post("/api/jobs/{job_id}/research")
+    def build_research(job_id: str) -> dict[str, Any]:
+        return research_service.build(ctx, job_id)
+
+    @app.get("/api/jobs/{job_id}/research")
+    def get_research(job_id: str) -> dict[str, Any]:
+        return research_service.get(ctx, job_id)
 
     @app.post("/api/jobs/{job_id}/tailor")
     def tailor_job(job_id: str, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:

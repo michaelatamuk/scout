@@ -86,6 +86,14 @@ export function InterviewView({ id }: { id: string }) {
     mutationFn: () => api.get<{ subject: string; body: string }>(`/api/interviews/${id}/thank-you`),
     onSuccess: (data) => setThankYou(data),
   });
+  const research = useMutation({
+    mutationFn: () => {
+      const jobId = interview.data?.job_id;
+      if (!jobId) throw new Error("This interview has no job to research.");
+      return api.post(`/api/jobs/${jobId}/research`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["interview", id] }),
+  });
   if (interview.isLoading) return <Spinner label="Reading interview" />;
   if (interview.error || !interview.data) return <Empty title="Interview not found"><a href={href("/interviews")}>Back</a></Empty>;
   const i = interview.data;
@@ -191,9 +199,14 @@ export function InterviewView({ id }: { id: string }) {
         </div>
         <aside className="stack">
           <section className="card">
-            <SectionHead eyebrow="Research" title="What we know" />
+            <SectionHead
+              eyebrow="Research"
+              title="What we know"
+              aside={<Button variant="quiet" onClick={() => research.mutate()} disabled={!i.job_id || research.isPending}>{research.isPending ? "Researching…" : "Research company"}</Button>}
+            />
             {i.research?.content_md ? <Markdown text={i.research.content_md} /> : <p className="muted small">No sourced research yet. Scout will not invent company facts.</p>}
             {(i.research?.sources || []).map((source: any) => <div className="small" key={source.url}><a href={source.url} target="_blank" rel="noreferrer noopener">{source.title || source.url}</a></div>)}
+            <InlineError error={research.error} />
           </section>
           <section className="card clay">
             <div className="eyebrow">Honesty</div>

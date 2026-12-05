@@ -16,6 +16,7 @@ from ..application import inbox as inbox_service
 from ..application import interviews as interview_service
 from ..application import learning, matching, tailoring
 from ..application import missions as mission_service
+from ..application import research as research_service
 from ..application import sources as source_service
 from ..domain.clock import utc_now
 from ..domain.errors import ScoutError
@@ -379,6 +380,29 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             "Read feedback and outcome analytics: good/bad signals, reasons, application states, source yield, and document claim health.",
             {"type": "object", "properties": {}},
             learning_summary,
+        )
+    )
+
+    def company_research(**kwargs: Any) -> dict[str, Any]:
+        action = str(kwargs.get("action") or "build")
+        if action == "get":
+            return _ok(research_service.get(app, str(kwargs["job_id"])))
+        return _ok(research_service.build(app, str(kwargs["job_id"])))
+
+    tools.append(
+        _make(
+            run,
+            "company_research",
+            "Build or read a sourced company brief from public APIs (Wikipedia summary, public discussion, job context) with citations.",
+            {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["build", "get"]},
+                    "job_id": {"type": "string"},
+                },
+                "required": ["action", "job_id"],
+            },
+            company_research,
         )
     )
 

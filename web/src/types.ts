@@ -131,6 +131,7 @@ export type Application = {
 
 export type Interview = {
   id: string;
+  job_id?: string;
   stage: string;
   scheduled_at?: string;
   status: string;

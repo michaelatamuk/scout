@@ -2,7 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scout.application import applications, email, interviews, learning, matching, tailoring
+from scout.application import (
+    applications,
+    email,
+    interviews,
+    learning,
+    matching,
+    research,
+    tailoring,
+)
 from scout.worker.runtime import WorkerRuntime
 
 
@@ -108,6 +116,23 @@ def test_model_interview_prep_falls_back_without_key(demo_ctx, monkeypatch) -> N
     interview = interviews.create(demo_ctx, job_id=items[0]["id"], stage="technical")
     result = interviews.prepare(demo_ctx, interview["id"], use_model=True)
     assert result["questions"]
+
+
+def test_company_research_builds_cited_brief(demo_ctx) -> None:
+    class FakeHttp:
+        def get_json(self, url, params=None):
+            if "wikipedia" in url:
+                return {
+                    "extract": "Acme Cloud builds cloud tools.",
+                    "content_urls": {"desktop": {"page": "https://en.wikipedia.org/wiki/Acme_Cloud"}},
+                }
+            return {"hits": [{"title": "Acme launches X", "url": "https://news.example/x", "created_at": "2026-12-01T00:00:00Z"}]}
+
+    items, _total = demo_ctx.jobs.list_jobs()
+    result = research.build(demo_ctx, items[0]["id"], http=FakeHttp())
+    assert "Acme Cloud builds cloud tools." in result["content_md"]
+    assert "Recent public discussion" in result["content_md"]
+    assert result["sources"]
 
 
 def test_learning_summary_shape(demo_ctx) -> None:
