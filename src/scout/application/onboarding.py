@@ -84,6 +84,9 @@ def complete(ctx: Context, payload: dict[str, Any]) -> dict[str, Any]:
     ctx.profile.mark_onboarding_complete()
     if had_no_facts:
         ctx.ops.delete_brief(day_key())
+        for mission in ctx.missions.list_missions(status="active", limit=20):
+            if str(mission.get("title") or "") == "Run my first career scan":
+                ctx.missions.update(str(mission["id"]), {"status": "abandoned"})
     ctx.audit("onboarding.completed", "profile", "profile_me", "Completed first-run onboarding")
     return {
         "facts": facts,
