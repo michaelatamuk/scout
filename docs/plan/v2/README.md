@@ -1,8 +1,8 @@
 # Scout v2 — agentic plan index
 
-**Status:** revised plan for approval, 2026-12-05
+**Status:** implemented prototype, 2026-12-05
 **Runtime:** openjiuwen `0.1.21` `ReActAgent`
-**Initial model:** DeepSeek (`deepseek-chat`-class, tool calling)
+**Initial model:** DeepSeek `deepseek-v4-flash` (tool calling)
 **Python:** 3.12/3.13 (openjiuwen `<3.14`)
 
 This plan supersedes the deterministic-orchestration plan in the parent directory. The v1 market/source research and detailed resource schema remain useful; v2 changes the **orchestrator**, **UX**, **API**, **data model**, **prompts/skills**, and **tests**.
@@ -51,6 +51,9 @@ Supporting:
 - Tests use a scripted runtime; live model tests are gated.
 - Python 3.12/3.13 is required.
 
-## Approval gate
+## Implementation status
 
-Implementation resumes only after this revised plan is approved. The uncommitted deterministic foundation is retained only as prospective tool code (domain/store/evidence/approval); it is not the product brain.
+The plan is implemented as a working prototype. The deterministic foundation
+(domain/store/evidence/approval) is the tool and guardrail layer; the openjiuwen
+agent owns the career loop. See the top-level [README](../../../README.md) for
+what works and what is intentionally deferred.

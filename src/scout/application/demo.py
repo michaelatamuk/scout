@@ -240,6 +240,16 @@ def seed_demo(ctx: Context) -> dict[str, Any]:
         ],
     )
     app = ctx.applications.create(job_ids[0], "shortlisted")
+    from . import tailoring
+
+    tailored = tailoring.generate(ctx, job_ids[0], kinds=["cv"])
+    document_id = str(tailored["documents"][0]["id"])
+    ctx.missions.add_artifact(
+        mission["id"],
+        kind="document",
+        entity_type="document",
+        entity_id=document_id,
+    )
     ctx.ops.save_brief(
         __import__("datetime").datetime.now(__import__("datetime").UTC).date().isoformat(),
         "## Today\n\n- **Acme Cloud** is the strongest demo match: Python, PostgreSQL, and distributed systems line up; Kubernetes is the honest gap.\n- Review the demo CV and cover letter, then approve the export.\n- One follow-up is due in the demo application.",
@@ -260,4 +270,11 @@ def seed_demo(ctx: Context) -> dict[str, Any]:
     ctx.agent.finish_tool_call(call["id"], status="ok", result={"demo": True}, citations=[{"type": "job", "id": job_ids[0]}])
     ctx.agent.finish_run(run["id"], status="succeeded", summary="Demo brief")
     ctx.missions.add_artifact(mission["id"], kind="brief", entity_type="brief", entity_id="demo")
-    return {"facts": len(created_facts), "jobs": len(job_ids), "mission_id": mission["id"], "application_id": app["id"], "run_id": run["id"]}
+    return {
+        "facts": len(created_facts),
+        "jobs": len(job_ids),
+        "mission_id": mission["id"],
+        "application_id": app["id"],
+        "document_id": document_id,
+        "run_id": run["id"],
+    }

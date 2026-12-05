@@ -112,8 +112,8 @@ scout serve
 ```
 
 Open <http://127.0.0.1:8765>. The demo seeds a profile, eight facts, three jobs,
-one mission, one application, a daily brief, and an agent run. Everything is
-fictional.
+one mission, one application, a tailored CV draft with claims, a daily brief,
+and an agent run. Everything is fictional.
 
 To use your own data, start without `--demo`:
 
