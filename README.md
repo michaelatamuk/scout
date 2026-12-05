@@ -1,4 +1,4 @@
-﻿# Scout
+# Scout
 
 **A private, local-first career agent that actually runs the search with you.**
 
@@ -85,7 +85,7 @@ What is proven:
 - Model-written CV, cover letters and interview questions with claim validation
   and a deterministic fallback.
 - Interview study plans: topics from requirements and gaps, official docs,
-  practice tasks, confidence tracking, mock practice, calendar export, a daily
+  practice tasks, confidence tracking, spaced review, mock practice, calendar export, a daily
   "study next" card, post-interview debriefs and thank-you drafts.
 - An application package with copyable answers for salary, authorization,
   notice, relocation and profile links; mock interview practice through the
