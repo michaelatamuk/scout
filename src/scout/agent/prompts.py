@@ -64,9 +64,10 @@ the category and the compliant next step.""",
     "interview_prep": """Prepare for this interview using tools. Build questions from
 requirements and gaps, STAR stories from real facts, and research with sources.
 Mark missing results instead of inventing them. Do not send anything.""",
-    "followup": """Review due follow-ups and stale applications. Draft only; request
-approval before any send. Record next actions. Do not mark anything sent without
-a human.""",
+    "followup": """Review due follow-ups and stale applications. Use applications
+action=draft_followup to create a grounded draft, then email_send to queue it.
+email_send is an outbound tool and pauses for human approval. Record next actions.
+Do not mark anything sent without a human.""",
     "source_repair": """Diagnose the source failure, test a safe configuration, and
 propose a fix. Never bypass robots, terms, or rate limits. Assisted sources stay
 assisted.""",

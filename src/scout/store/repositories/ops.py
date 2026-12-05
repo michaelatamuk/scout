@@ -153,6 +153,51 @@ class OpsRepo(BaseRepo):
     def delete_brief(self, brief_date: str) -> None:
         self.db.execute("DELETE FROM daily_briefs WHERE brief_date = ?", (brief_date,))
 
+    def create_email(
+        self,
+        *,
+        application_id: str | None,
+        kind: str,
+        to_address: str,
+        subject: str,
+        body: str,
+        status: str = "queued",
+        provider: str = "local-outbox",
+        error: str = "",
+    ) -> dict[str, Any]:
+        email_id = new_id("email")
+        now = utc_now()
+        self.db.execute(
+            "INSERT INTO email_outbox(id, application_id, kind, to_address, subject, body, status, provider, error, created_at, sent_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                email_id,
+                application_id,
+                kind,
+                to_address,
+                subject,
+                body,
+                status,
+                provider,
+                error,
+                now,
+                now if status == "sent" else None,
+            ),
+        )
+        return self.db.query_one("SELECT * FROM email_outbox WHERE id = ?", (email_id,)) or {}
+
+    def list_emails(self, limit: int = 50) -> list[dict[str, Any]]:
+        return self.db.query(
+            "SELECT * FROM email_outbox ORDER BY created_at DESC LIMIT ?", (limit,)
+        )
+
+    def mark_email(self, email_id: str, status: str, *, provider: str = "", error: str = "") -> dict[str, Any]:
+        self.db.execute(
+            "UPDATE email_outbox SET status = ?, provider = COALESCE(NULLIF(?, ''), provider), error = ?, sent_at = ? WHERE id = ?",
+            (status, provider, error, utc_now() if status == "sent" else None, email_id),
+        )
+        return self.db.query_one("SELECT * FROM email_outbox WHERE id = ?", (email_id,)) or {}
+
     def create_run(self, kind: str, scheduled_for: str, catch_up: bool = False) -> str:
         run_id = new_id("jobrun")
         self.db.execute(

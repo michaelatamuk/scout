@@ -11,8 +11,9 @@ from openjiuwen.core.foundation.tool import LocalFunction, ToolCard
 
 from ..application import applications as app_service
 from ..application import approvals as approval_service
+from ..application import email as email_service
 from ..application import interviews as interview_service
-from ..application import matching, tailoring
+from ..application import learning, matching, tailoring
 from ..application import missions as mission_service
 from ..application import sources as source_service
 from ..domain.clock import utc_now
@@ -333,6 +334,19 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 "required": ["job_id", "signal"],
             },
             match_feedback,
+        )
+    )
+
+    def learning_summary(**_: Any) -> dict[str, Any]:
+        return _ok(learning.summary(app))
+
+    tools.append(
+        _make(
+            run,
+            "learning",
+            "Read feedback and outcome analytics: good/bad signals, reasons, application states, source yield, and document claim health.",
+            {"type": "object", "properties": {}},
+            learning_summary,
         )
     )
 
@@ -686,6 +700,37 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 "required": ["mission_id", "step_id"],
             },
             mission_step_complete,
+        )
+    )
+
+    def email_send(**kwargs: Any) -> dict[str, Any]:
+        result = email_service.send(
+            app,
+            to_address=str(kwargs["to"]),
+            subject=str(kwargs["subject"]),
+            body=str(kwargs["body"]),
+            application_id=str(kwargs.get("application_id") or "") or None,
+            kind=str(kwargs.get("kind") or "follow_up"),
+        )
+        return _ok(result, [_cite("email", str(result.get("id") or ""), str(result.get("subject") or ""))])
+
+    tools.append(
+        _make(
+            run,
+            "email_send",
+            "Send or queue an email. This is an outbound tool and is paused for human approval by ConfirmInterruptRail. Without SMTP it writes an .eml to the local outbox.",
+            {
+                "type": "object",
+                "properties": {
+                    "to": {"type": "string"},
+                    "subject": {"type": "string"},
+                    "body": {"type": "string"},
+                    "application_id": {"type": "string"},
+                    "kind": {"type": "string"},
+                },
+                "required": ["to", "subject", "body"],
+            },
+            email_send,
         )
     )
 

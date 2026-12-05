@@ -11,6 +11,7 @@ export function AgentView() {
   const [goal, setGoal] = useState("");
   const runs = useQuery<{ items: AgentRun[] }>({ queryKey: ["runs"], queryFn: () => api.get("/api/agent/runs?limit=30"), refetchInterval: 5000 });
   const health = useQuery<any>({ queryKey: ["health"], queryFn: () => api.get("/api/health") });
+  const learning = useQuery<any>({ queryKey: ["learning"], queryFn: () => api.get("/api/learning") });
   const ask = useMutation({
     mutationFn: () => api.post<{ run: AgentRun }>("/api/agent/chat", { kind: "chat", goal }),
     onSuccess: (data) => { setGoal(""); queryClient.invalidateQueries({ queryKey: ["runs"] }); navigate(`/agent/${data.run.id}`); },
@@ -62,6 +63,25 @@ export function AgentView() {
               <Icon name="chevron" size={14} />
             </a>
           ))}
+      </div>
+
+      <SectionHead eyebrow="Learning" title="What Scout learned" aside={<span className="small muted">from your decisions</span>} />
+      <div className="card">
+        <div className="stat-strip" style={{ marginTop: 0 }}>
+          <div className="stat"><strong>{learning.data?.feedback?.total ?? 0}</strong><span>signals</span></div>
+          <div className="stat"><strong>{learning.data?.feedback?.good ?? 0}</strong><span>good fits</span></div>
+          <div className="stat"><strong>{learning.data?.feedback?.bad ?? 0}</strong><span>rejected</span></div>
+          <div className="stat"><strong>{learning.data?.documents?.rejected_claims ?? 0}</strong><span>claims to fix</span></div>
+        </div>
+        <div className="stack small" style={{ marginTop: 12 }}>
+          {(learning.data?.feedback?.top_reasons || []).slice(0, 3).map((item: any) => (
+            <div className="row" key={item.reason}><Icon name="target" size={14} /><span>{item.reason} · {item.count}</span></div>
+          ))}
+          {(learning.data?.suggestions || []).map((item: string) => (
+            <div className="row" key={item}><Icon name="spark" size={14} /><span>{item}</span></div>
+          ))}
+          {!learning.data?.suggestions?.length && <span className="muted">No signals yet. Mark a role good or bad on its page.</span>}
+        </div>
       </div>
     </>
   );

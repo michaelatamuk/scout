@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from scout.application import applications, matching, tailoring
+from pathlib import Path
+
+from scout.application import applications, email, learning, matching, tailoring
 from scout.worker.runtime import WorkerRuntime
 
 
@@ -33,3 +35,23 @@ def test_model_cover_letter_falls_back_without_key(demo_ctx, monkeypatch) -> Non
 def test_worker_skips_until_onboarding_is_done(ctx) -> None:
     worker = WorkerRuntime(ctx, holder="onboarding-guard")
     assert worker.run_once()["skipped"] == "onboarding"
+
+
+def test_learning_summary_shape(demo_ctx) -> None:
+    result = learning.summary(demo_ctx)
+    assert "feedback" in result
+    assert "applications" in result
+    assert "sources" in result
+    assert "suggestions" in result
+
+
+def test_email_goes_to_local_outbox(demo_ctx) -> None:
+    result = email.send(
+        demo_ctx,
+        to_address="recruiter@example.test",
+        subject="Following up",
+        body="Hello, I wanted to follow up on my application.",
+    )
+    assert result["status"] == "outbox"
+    assert Path(result["path"]).exists()
+    assert demo_ctx.ops.list_emails()[0]["id"] == result["id"]

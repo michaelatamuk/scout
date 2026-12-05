@@ -16,8 +16,9 @@ from ... import __version__
 from ...agent.service import AgentService
 from ...application import applications as application_service
 from ...application import approvals as approval_service
+from ...application import email as email_service
 from ...application import interviews as interview_service
-from ...application import matching, tailoring
+from ...application import learning, matching, tailoring
 from ...application import missions as mission_service
 from ...application import onboarding as onboarding_service
 from ...application import profile as profile_service
@@ -617,6 +618,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def delete_secret(name: str) -> dict[str, Any]:
         ctx.delete_secret(name)
         return {"ok": True}
+
+    @app.get("/api/outbox")
+    def outbox(limit: int = 50) -> dict[str, Any]:
+        return {"items": email_service.list_outbox(ctx, limit=limit)}
+
+    @app.get("/api/learning")
+    def learning_summary() -> dict[str, Any]:
+        return learning.summary(ctx)
 
     @app.get("/api/ops/audit")
     def audit(limit: int = 100, entity_type: str = "", entity_id: str = "") -> dict[str, Any]:

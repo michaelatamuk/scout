@@ -201,6 +201,14 @@ def mission_prompt(
                 "- Greater Tel Aviv is within the commute limit for this user: include Herzliya, Ramat Gan and "
                 "Givatayim when Tel Aviv city alone has no qualifying matches. State the assumption; do not ask."
             )
+    if mission.get("type") == "follow_up":
+        lines.extend(
+            [
+                "",
+                "Use applications action=draft_followup to create the draft, then email_send to queue it.",
+                "email_send is outbound and will pause for human approval; do not bypass the interrupt.",
+            ]
+        )
     if mission.get("type") == "application":
         lines.extend(
             [
