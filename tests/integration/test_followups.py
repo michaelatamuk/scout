@@ -69,6 +69,24 @@ def test_interview_study_plan_and_progress(demo_ctx) -> None:
     assert updated["confidence"] == 90
 
 
+def test_interview_debrief_and_thank_you(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    interview = interviews.create(demo_ctx, job_id=items[0]["id"], stage="technical")
+    result = interviews.debrief(
+        demo_ctx,
+        interview["id"],
+        went_well="Explained the migration",
+        went_poorly="Kafka consumer lag",
+        questions=["How do you tune a query?"],
+        next_step="Study Kafka",
+    )
+    assert result["status"] == "completed"
+    assert result["debriefs"]
+    draft = interviews.thank_you_draft(demo_ctx, interview["id"])
+    assert draft["subject"].startswith("Thank you")
+    assert draft["body"].startswith("Hi")
+
+
 def test_interview_calendar_export(demo_ctx) -> None:
     items, _total = demo_ctx.jobs.list_jobs()
     interview = interviews.create(

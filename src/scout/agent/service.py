@@ -157,9 +157,35 @@ class AgentService:
             "approvals": approvals,
             "followups": followups,
             "interviews": interviews,
+            "study_next": self._study_next(),
             "sources": source_health(self.app),
             "coverage": self.coverage(),
         }
+
+    def _study_next(self) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        for interview in self.app.interviews.list_interviews(upcoming=True):
+            for topic in self.app.interviews.study_topics(str(interview["id"])):
+                if topic.get("status") == "confident":
+                    continue
+                items.append(
+                    {
+                        "interview_id": interview.get("id"),
+                        "interview_title": interview.get("job_title") or interview.get("stage"),
+                        "company": interview.get("job_company"),
+                        "scheduled_at": interview.get("scheduled_at"),
+                        "topic_id": topic.get("id"),
+                        "topic": topic.get("title"),
+                        "why": topic.get("why"),
+                        "practice": topic.get("practice"),
+                        "status": topic.get("status"),
+                        "confidence": topic.get("confidence"),
+                        "resources": topic.get("resources") or [],
+                    }
+                )
+                if len(items) >= 3:
+                    return items
+        return items
 
     def coverage(self) -> dict[str, Any]:
         agentic = sum(1 for item in COVERAGE if item["agent"])

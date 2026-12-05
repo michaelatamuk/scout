@@ -85,7 +85,8 @@ What is proven:
 - Model-written CV, cover letters and interview questions with claim validation
   and a deterministic fallback.
 - Interview study plans: topics from requirements and gaps, official docs,
-  practice tasks, confidence tracking, mock practice and calendar export.
+  practice tasks, confidence tracking, mock practice, calendar export, a daily
+  "study next" card, post-interview debriefs and thank-you drafts.
 - An application package with copyable answers for salary, authorization,
   notice, relocation and profile links; mock interview practice through the
   agent.
@@ -96,7 +97,7 @@ What is proven:
 - Optional HTTP Basic Auth on every route, a magic-link cookie, and a
   `serve-cloud.ps1` script for a Cloudflare quick tunnel.
 - Full local data deletion via `scout delete --yes`.
-- 57 automated tests across domain, adapters, API, tools, missions, worker, and
+- 58 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native

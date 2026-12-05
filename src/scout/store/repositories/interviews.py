@@ -48,6 +48,7 @@ class InterviewRepo(BaseRepo):
         interview["questions"] = self.questions(interview_id)
         interview["stories"] = self.stories(interview_id)
         interview["study"] = self.study_topics(interview_id)
+        interview["debriefs"] = self.debriefs(interview_id)
         interview["research"] = self.get_research(str(interview.get("job_id") or ""))
         return interview
 
@@ -101,6 +102,38 @@ class InterviewRepo(BaseRepo):
             (interview_id,),
         )
         return [self.decode(row, "fact_ids") or {} for row in rows]
+
+    def debriefs(self, interview_id: str) -> list[dict[str, Any]]:
+        rows = self.db.query(
+            "SELECT * FROM interview_debriefs WHERE interview_id = ? ORDER BY created_at DESC",
+            (interview_id,),
+        )
+        return [self.decode(row, "questions") or {} for row in rows]
+
+    def add_debrief(
+        self,
+        interview_id: str,
+        *,
+        went_well: str,
+        went_poorly: str,
+        questions: list[str],
+        next_step: str,
+    ) -> dict[str, Any]:
+        debrief_id = new_id("debrief")
+        self.db.execute(
+            "INSERT INTO interview_debriefs(id, interview_id, went_well, went_poorly, questions_json, next_step, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                debrief_id,
+                interview_id,
+                went_well,
+                went_poorly,
+                json.dumps(questions, ensure_ascii=False),
+                next_step,
+                utc_now(),
+            ),
+        )
+        return self.db.query_one("SELECT * FROM interview_debriefs WHERE id = ?", (debrief_id,)) or {}
 
     def study_topics(self, interview_id: str) -> list[dict[str, Any]]:
         rows = self.db.query(

@@ -142,6 +142,7 @@ export type Interview = {
   questions?: any[];
   stories?: any[];
   study?: any[];
+  debriefs?: any[];
   research?: any;
   notes?: string;
 };
@@ -192,6 +193,7 @@ export type Today = {
   approvals: Approval[];
   followups: any[];
   interviews: Interview[];
+  study_next?: any[];
   sources: any[];
   coverage: { items: any[]; agentic: number; total: number; percent: number };
   worker?: any;

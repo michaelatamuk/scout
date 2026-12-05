@@ -734,6 +734,44 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
         )
     )
 
+    def interview_debrief(**kwargs: Any) -> dict[str, Any]:
+        action = str(kwargs.get("action") or "save")
+        if action == "draft":
+            return _ok(interview_service.thank_you_draft(app, str(kwargs["interview_id"])))
+        if action == "save":
+            return _ok(
+                interview_service.debrief(
+                    app,
+                    str(kwargs["interview_id"]),
+                    went_well=str(kwargs.get("went_well") or ""),
+                    went_poorly=str(kwargs.get("went_poorly") or ""),
+                    questions=kwargs.get("questions") or [],
+                    next_step=str(kwargs.get("next_step") or ""),
+                )
+            )
+        return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown interview_debrief action: {action}"}}
+
+    tools.append(
+        _make(
+            run,
+            "interview_debrief",
+            "Record how an interview went or draft a thank-you note. Drafts are local; sending is approval-gated.",
+            {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["save", "draft"]},
+                    "interview_id": {"type": "string"},
+                    "went_well": {"type": "string"},
+                    "went_poorly": {"type": "string"},
+                    "questions": {"type": "array", "items": {"type": "string"}},
+                    "next_step": {"type": "string"},
+                },
+                "required": ["action", "interview_id"],
+            },
+            interview_debrief,
+        )
+    )
+
     def brief_publish(**kwargs: Any) -> dict[str, Any]:
         brief = app.ops.save_brief(
             str(kwargs.get("date") or __import__("datetime").datetime.now(__import__("datetime").UTC).date().isoformat()),

@@ -23,6 +23,7 @@ def test_health_and_today(settings, ctx) -> None:
     assert today.status_code == 200
     assert len(today.json()["missions"]) == 1
     assert today.json()["brief"]
+    assert "study_next" in today.json()
 
 
 def test_jobs_and_match(settings, ctx) -> None:

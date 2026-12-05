@@ -359,6 +359,82 @@ def update_study_topic(
     return result
 
 
+def debrief(
+    ctx: Context,
+    interview_id: str,
+    *,
+    went_well: str = "",
+    went_poorly: str = "",
+    questions: list[str] | None = None,
+    next_step: str = "",
+) -> dict[str, Any]:
+    interview = get(ctx, interview_id)
+    if not (went_well.strip() or went_poorly.strip() or questions or next_step.strip()):
+        raise Validation("Add at least one debrief note.")
+    questions = [str(item).strip() for item in (questions or []) if str(item).strip()]
+    ctx.interviews.add_debrief(
+        interview_id,
+        went_well=went_well.strip(),
+        went_poorly=went_poorly.strip(),
+        questions=questions,
+        next_step=next_step.strip(),
+    )
+    previous_notes = str(interview.get("notes") or "")
+    note = "\n".join(
+        part
+        for part in (
+            previous_notes,
+            f"Debrief: {went_well.strip()}" if went_well.strip() else "",
+            f"Hard: {went_poorly.strip()}" if went_poorly.strip() else "",
+            f"Next: {next_step.strip()}" if next_step.strip() else "",
+        )
+        if part
+    )
+    ctx.interviews.update(interview_id, {"status": "completed", "notes": note})
+    application_id = str(interview.get("application_id") or "")
+    if application_id:
+        ctx.applications.add_event(
+            application_id,
+            "interview",
+            "interview",
+            "interview.debrief",
+            f"Interview debrief saved for {interview_id}",
+            ctx.actor,
+            {"interview_id": interview_id},
+        )
+    ctx.audit("interview.debrief", "interview", interview_id, "Saved interview debrief")
+    return get(ctx, interview_id)
+
+
+def thank_you_draft(ctx: Context, interview_id: str) -> dict[str, str]:
+    interview = get(ctx, interview_id)
+    job = context_job(ctx, interview)
+    if job is None:
+        raise Validation("The interview has no job to write from.")
+    profile = (ctx.profile.get() or {}).get("profile", {})
+    facts = ctx.profile.list_facts()
+    skills = [str(fact.get("title") or "") for fact in facts if fact.get("kind") == "skill"][:4]
+    interviewers = interview.get("interviewers") or []
+    first = interviewers[0].get("name") if interviewers and isinstance(interviewers[0], dict) else ""
+    greeting = f"Hi {first}," if first else "Hi team,"
+    title = str(job.get("title") or "the role")
+    company = str(job.get("company") or "your team")
+    focus = ", ".join(skills) if skills else "the engineering problems we discussed"
+    body = (
+        f"{greeting}\n\n"
+        f"Thank you for taking the time to speak with me about the {title} role at {company}. "
+        f"I appreciated the conversation and learning more about the team's work.\n\n"
+        f"Our discussion reinforced my interest, especially the opportunity to work with {focus}. "
+        f"I would be glad to answer any follow-up questions.\n\n"
+        f"Best regards,\n{profile.get('full_name') or 'Your name'}"
+    )
+    return {
+        "subject": f"Thank you — {title}",
+        "body": body,
+        "to": "",
+    }
+
+
 def _ics_escape(value: str) -> str:
     return (
         value.replace("\\", "\\\\")

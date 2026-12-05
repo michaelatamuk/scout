@@ -640,6 +640,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def build_study_plan(interview_id: str) -> dict[str, Any]:
         return interview_service.build_study_plan(ctx, interview_id)
 
+    @app.post("/api/interviews/{interview_id}/debrief")
+    def debrief_interview(interview_id: str, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        return interview_service.debrief(
+            ctx,
+            interview_id,
+            went_well=str(body.get("went_well") or ""),
+            went_poorly=str(body.get("went_poorly") or ""),
+            questions=body.get("questions") or [],
+            next_step=str(body.get("next_step") or ""),
+        )
+
+    @app.get("/api/interviews/{interview_id}/thank-you")
+    def interview_thank_you(interview_id: str) -> dict[str, str]:
+        return interview_service.thank_you_draft(ctx, interview_id)
+
     @app.patch("/api/interviews/study/{topic_id}")
     def update_study_topic(topic_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         return interview_service.update_study_topic(

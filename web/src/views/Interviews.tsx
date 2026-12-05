@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Button, Empty, Icon, InlineError, Markdown, Pill, SectionHead, Spinner, StatePill } from "../components";
@@ -60,6 +61,30 @@ export function InterviewView({ id }: { id: string }) {
     mutationFn: ({ topicId, status, confidence }: { topicId: string; status: string; confidence?: number }) =>
       api.patch(`/api/interviews/study/${topicId}`, { status, confidence }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["interview", id] }),
+  });
+  const [wentWell, setWentWell] = useState("");
+  const [wentPoorly, setWentPoorly] = useState("");
+  const [questionsAsked, setQuestionsAsked] = useState("");
+  const [nextStep, setNextStep] = useState("");
+  const [thankYou, setThankYou] = useState<{ subject: string; body: string } | null>(null);
+  const debrief = useMutation({
+    mutationFn: () => api.post(`/api/interviews/${id}/debrief`, {
+      went_well: wentWell,
+      went_poorly: wentPoorly,
+      questions: questionsAsked.split("\n").map((item) => item.trim()).filter(Boolean),
+      next_step: nextStep,
+    }),
+    onSuccess: () => {
+      setWentWell("");
+      setWentPoorly("");
+      setQuestionsAsked("");
+      setNextStep("");
+      queryClient.invalidateQueries({ queryKey: ["interview", id] });
+    },
+  });
+  const thank = useMutation({
+    mutationFn: () => api.get<{ subject: string; body: string }>(`/api/interviews/${id}/thank-you`),
+    onSuccess: (data) => setThankYou(data),
   });
   if (interview.isLoading) return <Spinner label="Reading interview" />;
   if (interview.error || !interview.data) return <Empty title="Interview not found"><a href={href("/interviews")}>Back</a></Empty>;
@@ -134,6 +159,32 @@ export function InterviewView({ id }: { id: string }) {
                 <div className="small muted">S: {story.situation || "—"} · T: {story.task || "—"}</div>
                 <div className="small">A: {story.action}</div>
                 <div className="small" style={{ color: story.result === "result not recorded" ? "var(--warn)" : "var(--ink)" }}>R: {story.result}</div>
+              </div>
+            ))}
+          </section>
+
+          <section className="card">
+            <SectionHead eyebrow="After the interview" title="Debrief" />
+            <div className="grid-form">
+              <div className="field"><label>What went well</label><textarea value={wentWell} onChange={(e) => setWentWell(e.target.value)} rows={2} /></div>
+              <div className="field"><label>What was hard</label><textarea value={wentPoorly} onChange={(e) => setWentPoorly(e.target.value)} rows={2} /></div>
+              <div className="field" style={{ gridColumn: "1 / -1" }}><label>Questions they asked (one per line)</label><textarea value={questionsAsked} onChange={(e) => setQuestionsAsked(e.target.value)} rows={3} /></div>
+              <div className="field" style={{ gridColumn: "1 / -1" }}><label>Next step</label><input value={nextStep} onChange={(e) => setNextStep(e.target.value)} placeholder="Follow up Friday; study Kafka consumer lag" /></div>
+            </div>
+            <div className="actions" style={{ marginTop: 10 }}>
+              <Button variant="primary" onClick={() => debrief.mutate()} disabled={debrief.isPending}>{debrief.isPending ? "Saving…" : "Save debrief"}</Button>
+              <Button variant="ghost" onClick={() => thank.mutate()} disabled={thank.isPending}>{thank.isPending ? "Drafting…" : "Draft thank-you"}</Button>
+            </div>
+            <InlineError error={debrief.error || thank.error} />
+            {thankYou && (
+              <div className="card soft" style={{ marginTop: 12 }}>
+                <div className="between"><strong className="small">{thankYou.subject}</strong><button className="pill plain" onClick={() => navigator.clipboard?.writeText(`${thankYou.subject}\n\n${thankYou.body}`)}>copy</button></div>
+                <pre style={{ whiteSpace: "pre-wrap", margin: 0 }}>{thankYou.body}</pre>
+              </div>
+            )}
+            {(i.debriefs || []).slice(0, 1).map((item: any) => (
+              <div key={item.id} className="small muted" style={{ marginTop: 10 }}>
+                Last debrief: {item.went_well || item.went_poorly || item.next_step || "recorded"}
               </div>
             ))}
           </section>

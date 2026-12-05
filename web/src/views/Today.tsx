@@ -136,6 +136,23 @@ export function TodayView({ today, loading, error }: { today?: Today; loading: b
           </section>
 
           <section>
+            <SectionHead eyebrow="Study next" title="Interview prep" />
+            <div className="card flush">
+              {(today.study_next || []).length === 0 ? <div className="list-row"><span className="muted">No study topics yet. Open an interview and build a plan.</span></div> :
+                (today.study_next || []).map((item: any) => (
+                  <a className="list-row" key={`${item.interview_id}-${item.topic_id}`} href={href(`/interviews/${item.interview_id}`)} style={{ textDecoration: "none", color: "inherit" }}>
+                    <Icon name="target" size={16} />
+                    <div className="grow">
+                      <div className="job-title">{item.topic}</div>
+                      <div className="job-meta">{item.company || item.interview_title} · {item.status} · {item.confidence || 0}%</div>
+                    </div>
+                    <Icon name="chevron" size={14} />
+                  </a>
+                ))}
+            </div>
+          </section>
+
+          <section>
             <SectionHead eyebrow="Next actions" title="Follow-ups" />
             <div className="card flush">
               {today.followups.length === 0 ? <div className="list-row"><span className="muted">No follow-ups due.</span></div> :
