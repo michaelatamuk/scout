@@ -91,6 +91,7 @@ export function JobView({ id }: { id: string }) {
   const [tab, setTab] = useState<"match" | "posting" | "tailor">("match");
   const [docs, setDocs] = useState<Document[]>([]);
   const [notice, setNotice] = useState("");
+  const [reason, setReason] = useState("wrong role");
   const job = useQuery<Job>({ queryKey: ["job", id], queryFn: () => api.get(`/api/jobs/${id}`) });
   const match = useQuery<Match>({ queryKey: ["match", id], queryFn: () => api.get(`/api/jobs/${id}/match`) });
   const state = useMutation({
@@ -102,7 +103,7 @@ export function JobView({ id }: { id: string }) {
     onSuccess: (data: any) => navigate(`/applications/${data.id}`),
   });
   const feedback = useMutation({
-    mutationFn: (signal: string) => api.post(`/api/jobs/${id}/feedback`, { signal, reasons: [] }),
+    mutationFn: (payload: { signal: string; reasons: string[] }) => api.post(`/api/jobs/${id}/feedback`, payload),
     onSuccess: () => { setNotice("Feedback saved. Scout will use it."); queryClient.invalidateQueries(); },
   });
   const tailor = useMutation({
@@ -127,8 +128,16 @@ export function JobView({ id }: { id: string }) {
           <p>{j.company} · {j.location || "Location not stated"} · {titleCase(j.remote_mode)} · {salary(j.salary)}</p>
         </div>
         <div className="actions">
-          <Button variant="ghost" onClick={() => feedback.mutate("good")}><Icon name="check" size={15} /> Good fit</Button>
-          <Button variant="ghost" onClick={() => feedback.mutate("bad")}>Not for me</Button>
+          <select value={reason} onChange={(e) => setReason(e.target.value)} title="Reason for rejecting this role">
+            <option value="wrong role">wrong role</option>
+            <option value="location">location</option>
+            <option value="salary">salary</option>
+            <option value="seniority">seniority</option>
+            <option value="stack">stack</option>
+            <option value="company">company</option>
+          </select>
+          <Button variant="ghost" onClick={() => feedback.mutate({ signal: "good", reasons: [] })}><Icon name="check" size={15} /> Good fit</Button>
+          <Button variant="ghost" onClick={() => feedback.mutate({ signal: "bad", reasons: [reason] })}>Not for me</Button>
           <Button variant="ghost" onClick={() => state.mutate("shortlisted")}><Icon name="star" size={15} /> Shortlist</Button>
           <Button variant="ghost" onClick={() => state.mutate("hidden")}>Hide</Button>
           <Button variant="primary" onClick={() => application.mutate()} disabled={application.isPending}>Start application</Button>

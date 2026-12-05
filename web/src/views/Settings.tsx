@@ -90,7 +90,7 @@ export function SettingsView() {
               <span>No telemetry.</span>
               <span>SQLite + local files.</span>
               <span>Secrets encrypted; exports omit them.</span>
-              <span>Delete-all is available from the CLI/API.</span>
+              <span>Delete-all is available from the CLI: <code>scout delete --yes</code>.</span>
             </div>
           </section>
           <section className="card">

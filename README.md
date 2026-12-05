@@ -179,6 +179,7 @@ scout status [--json]               Show counts and the mission plan
 scout approvals list|approve|reject|execute
 scout export [--dir FILE]           Write a full JSON export
 scout backup [--dir FILE]           Consistent SQLite backup
+scout delete --yes                  Delete all local Scout data
 ```
 
 ## How a mission works

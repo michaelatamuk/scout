@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -32,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_serve(args)
         if args.command == "doctor":
             return _cmd_doctor(args)
+        if args.command == "delete":
+            return _cmd_delete(args)
         ctx = open_context(home=Path(args.home).expanduser() if getattr(args, "home", None) else None)
         if args.command == "worker":
             return _cmd_worker(ctx, args)
@@ -140,6 +143,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     backup = sub.add_parser("backup", help="Create a consistent SQLite backup")
     backup.add_argument("--dir", default="")
+
+    delete = sub.add_parser("delete", help="Delete all local Scout data")
+    delete.add_argument("--yes", action="store_true", help="Skip the interactive confirmation")
     return parser
 
 
@@ -285,6 +291,21 @@ def _cmd_agent(ctx, args: argparse.Namespace) -> int:
         print(json.dumps(ctx.agent.detail(args.run_id), indent=2, ensure_ascii=False, default=str))
         return 0
     return 2
+
+
+def _cmd_delete(args: argparse.Namespace) -> int:
+    settings = load_settings(home=Path(args.home).expanduser() if args.home else None)
+    if not settings.home.exists():
+        print("Nothing to delete.")
+        return 0
+    if not args.yes:
+        answer = input(f"Delete all Scout data at {settings.home}? Type DELETE: ")
+        if answer != "DELETE":
+            print("Cancelled.")
+            return 1
+    shutil.rmtree(settings.home, ignore_errors=True)
+    print(f"Deleted {settings.home}")
+    return 0
 
 
 def _cmd_worker(ctx, args: argparse.Namespace) -> int:
