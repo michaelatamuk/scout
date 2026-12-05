@@ -47,6 +47,22 @@ attacker who already has the user’s session. It does try to prevent:
 - silent auto-apply or mass messaging;
 - an agent approving its own work.
 
+## Remote access with Cloudflare Tunnel
+
+Scout is a personal local tool. If you expose it with a Cloudflare quick tunnel:
+
+- Run `scripts/serve-cloud.ps1`. It generates a 28-character password under
+  `~/.scout/cloud-access.txt`, enables HTTP Basic Auth on every route, restarts
+  the local server, and starts the tunnel.
+- The tunnel URL is public; the Basic Auth gate is the only thing protecting
+  your career data. Use the generated password, not a short one.
+- A quick tunnel is ephemeral: the URL changes when it restarts. For a stable
+  hostname, use a named Cloudflare Tunnel and Cloudflare Access (email/SSO)
+  instead of relying on Basic Auth alone.
+- Do not put the password or tunnel URL in the repository, screenshots, or logs.
+- Stop the tunnel when you are done. The local server can keep running on
+  loopback.
+
 ## Operational guidance
 
 - Keep the server on loopback. If you must use another host, use a long random

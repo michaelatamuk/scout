@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from fastapi.testclient import TestClient
 
 from scout.application.demo import seed_demo
@@ -97,3 +99,13 @@ def test_mutation_requires_client_header(settings, ctx) -> None:
     client = client_for(settings, ctx)
     response = client.post("/api/missions", json={"type": "market_scan", "title": "x", "goal": "y"})
     assert response.status_code == 403
+
+
+def test_access_password_protects_every_route(settings, ctx) -> None:
+    protected = replace(settings, access_user="scout", access_password="a-strong-password")
+    seed_demo(ctx)
+    client = TestClient(create_app(protected), base_url="http://testserver")
+    assert client.get("/").status_code == 401
+    assert client.get("/api/health").status_code == 401
+    assert client.get("/", auth=("scout", "a-strong-password")).status_code == 200
+    assert client.get("/api/health", auth=("scout", "a-strong-password")).status_code == 200

@@ -49,6 +49,8 @@ class Settings:
     port: int = 8765
     open_browser: bool = True
     api_token: str = ""
+    access_user: str = ""
+    access_password: str = ""
     allowed_hosts: tuple[str, ...] = ("127.0.0.1", "localhost")
     worker_enabled: bool = True
     scan_interval_hours: int = 6
@@ -118,6 +120,10 @@ class Settings:
     def remote_bind(self) -> bool:
         return self.host not in {"127.0.0.1", "localhost", "::1"}
 
+    @property
+    def access_protected(self) -> bool:
+        return bool(self.access_user and self.access_password)
+
 
 def default_home() -> Path:
     raw = _env("SCOUT_HOME")
@@ -175,6 +181,8 @@ def load_settings(home: Path | None = None, **overrides: Any) -> Settings:
         port=port,
         open_browser=bool(server.get("open_browser", True)),
         api_token=token,
+        access_user=_env("SCOUT_ACCESS_USER"),
+        access_password=_env("SCOUT_ACCESS_PASSWORD"),
         allowed_hosts=tuple(
             str(item)
             for item in server.get(

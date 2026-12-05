@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import json
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -142,6 +145,19 @@ class OnboardingComplete(BaseModel):
     goal: str = ""
 
 
+def _valid_basic_auth(header: str, settings: Settings) -> bool:
+    if not header.startswith("Basic "):
+        return False
+    try:
+        raw = base64.b64decode(header[6:], validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return False
+    username, separator, password = raw.partition(":")
+    return bool(separator) and secrets.compare_digest(
+        username, settings.access_user
+    ) and secrets.compare_digest(password, settings.access_password)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     ctx = open_context(settings=cfg)
@@ -153,6 +169,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def guard(request: Request, call_next):
         path = request.url.path
+        if cfg.access_protected and not _valid_basic_auth(request.headers.get("authorization", ""), cfg):
+            return JSONResponse(
+                {"error": {"code": "unauthorized", "message": "Scout access password required"}},
+                status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="Scout"'},
+            )
         if path.startswith("/api"):
             host = (request.headers.get("host") or "").split(":")[0].lower()
             allowed = set(cfg.allowed_hosts) | {"testserver", "127.0.0.1", "localhost"}

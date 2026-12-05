@@ -140,6 +140,22 @@ first mission. Curated public ATS boards are enabled by default; adjust them in
 or a submit step. The web server binds to loopback by default. If you bind to a
 non-loopback host, Scout requires a `SCOUT_API_TOKEN` of at least 32 characters.
 
+### Access from outside your Wi-Fi
+
+Scout is local-first. If you want to open it from another network, use a
+Cloudflare quick tunnel with the built-in password gate:
+
+```powershell
+.\scripts\serve-cloud.ps1
+```
+
+The script generates a strong password under `~/.scout/cloud-access.txt`,
+restarts Scout with HTTP Basic Auth on every route, and prints the public
+`trycloudflare.com` URL. The URL is public; the password is the gate. Use it on
+a trusted device, stop the tunnel when you are done, and do not commit the
+password. For a stable hostname, use a named Cloudflare Tunnel with Cloudflare
+Access instead.
+
 ### CLI
 
 ```text
