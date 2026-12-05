@@ -10,6 +10,7 @@ export function SettingsView() {
   const [notice, setNotice] = useState("");
   const settings = useQuery<any>({ queryKey: ["settings"], queryFn: () => api.get("/api/settings") });
   const health = useQuery<any>({ queryKey: ["health"], queryFn: () => api.get("/api/health") });
+  const outbox = useQuery<any>({ queryKey: ["outbox"], queryFn: () => api.get("/api/outbox") });
   const saveKey = useMutation({
     mutationFn: () => api.put("/api/settings/secrets/llm_api_key", { value: key }),
     onSuccess: () => { setKey(""); setNotice("Model key encrypted and stored locally."); queryClient.invalidateQueries(); },
@@ -72,6 +73,16 @@ export function SettingsView() {
             {(health.data?.coverage?.items || []).map((item: any) => (
               <div className="coverage-item" key={item.journey}><span className={`dot ${item.agent ? "good" : ""}`} /><span>{item.label}</span></div>
             ))}
+          </section>
+          <section className="card">
+            <SectionHead eyebrow="Outbox" title="Recent messages" />
+            {(outbox.data?.items || []).length === 0 ? <p className="small muted">No emails yet. Follow-up drafts and approved sends appear here.</p> :
+              (outbox.data?.items || []).slice(0, 5).map((item: any) => (
+                <div key={item.id} style={{ padding: "7px 0", borderBottom: "1px dashed var(--line)" }}>
+                  <div className="row wrap"><Pill tone={item.status === "sent" ? "good" : ""}>{item.status}</Pill><strong className="small">{item.subject}</strong></div>
+                  <div className="small muted">{item.to_address}</div>
+                </div>
+              ))}
           </section>
           <section className="card">
             <SectionHead eyebrow="Privacy" title="Local by default" />
