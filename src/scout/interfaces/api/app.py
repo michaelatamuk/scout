@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -698,6 +698,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def spa(path: str = "") -> Any:
         if path.startswith("api/"):
             raise HTTPException(404, "Not found")
+        if path:
+            candidate = (DIST / path).resolve()
+            try:
+                candidate.relative_to(DIST.resolve())
+            except ValueError:
+                raise HTTPException(404, "Not found") from None
+            if candidate.is_file():
+                return FileResponse(candidate)
         index = DIST / "index.html"
         if index.is_file():
             return HTMLResponse(index.read_text(encoding="utf-8"))

@@ -101,6 +101,19 @@ def test_mutation_requires_client_header(settings, ctx) -> None:
     assert response.status_code == 403
 
 
+def test_static_root_files_are_not_replaced_by_spa(settings, ctx) -> None:
+    client = client_for(settings, ctx)
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.text.lstrip().startswith("{")
+    worker = client.get("/sw.js")
+    assert worker.status_code == 200
+    assert "javascript" in worker.headers.get("content-type", "") or "importScripts" in worker.text
+    icon = client.get("/icon.svg")
+    assert icon.status_code == 200
+    assert "<svg" in icon.text[:200]
+
+
 def test_access_password_protects_every_route(settings, ctx) -> None:
     protected = replace(settings, access_user="scout", access_password="a-strong-password")
     seed_demo(ctx)
