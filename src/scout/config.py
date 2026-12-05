@@ -168,6 +168,13 @@ def load_settings(home: Path | None = None, **overrides: Any) -> Settings:
     host = overrides.get("host") or _env("SCOUT_HOST") or str(server.get("host", "127.0.0.1"))
     port = _int(overrides.get("port") or _env("SCOUT_PORT") or server.get("port", 8765), 8765)
     token = _env("SCOUT_API_TOKEN") or str(server.get("api_token", ""))
+    allowed_hosts = [
+        str(item)
+        for item in server.get("allowed_hosts", ["127.0.0.1", "localhost", "::1", "testserver", host])
+    ]
+    allowed_hosts.extend(
+        item.strip() for item in _env("SCOUT_ALLOWED_HOSTS").split(",") if item.strip()
+    )
     if host not in {"127.0.0.1", "localhost", "::1"} and len(token) < 32:
         raise ConfigError(
             "Binding Scout to a non-loopback host requires SCOUT_API_TOKEN with at least 32 characters"
@@ -183,13 +190,7 @@ def load_settings(home: Path | None = None, **overrides: Any) -> Settings:
         api_token=token,
         access_user=_env("SCOUT_ACCESS_USER"),
         access_password=_env("SCOUT_ACCESS_PASSWORD"),
-        allowed_hosts=tuple(
-            str(item)
-            for item in server.get(
-                "allowed_hosts",
-                ["127.0.0.1", "localhost", "::1", "testserver", host],
-            )
-        ),
+        allowed_hosts=tuple(dict.fromkeys(allowed_hosts)),
         worker_enabled=bool(worker.get("enabled", True)),
         scan_interval_hours=_int(worker.get("scan_interval_hours", 6), 6),
         brief_time=str(worker.get("brief_time", "07:30")),

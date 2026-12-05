@@ -178,7 +178,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if path.startswith("/api"):
             host = (request.headers.get("host") or "").split(":")[0].lower()
             allowed = set(cfg.allowed_hosts) | {"testserver", "127.0.0.1", "localhost"}
-            if host and host not in allowed:
+            host_ok = host in allowed or (
+                cfg.access_protected and host.endswith(".trycloudflare.com")
+            )
+            if host and not host_ok:
                 return JSONResponse({"error": {"code": "forbidden", "message": "Host is not allowed"}}, status_code=403)
             if cfg.api_token and path not in {"/api/health", "/api/ready"}:
                 auth = request.headers.get("authorization", "")
