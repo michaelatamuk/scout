@@ -17,6 +17,7 @@ from ...agent.service import AgentService
 from ...application import applications as application_service
 from ...application import approvals as approval_service
 from ...application import email as email_service
+from ...application import inbox as inbox_service
 from ...application import interviews as interview_service
 from ...application import learning, matching, tailoring
 from ...application import missions as mission_service
@@ -622,6 +623,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/outbox")
     def outbox(limit: int = 50) -> dict[str, Any]:
         return {"items": email_service.list_outbox(ctx, limit=limit)}
+
+    @app.get("/api/inbox")
+    def inbox(limit: int = 50) -> dict[str, Any]:
+        return {"items": inbox_service.list_inbox(ctx, limit=limit)}
+
+    @app.post("/api/inbox/import")
+    async def import_email(file: UploadFile = File(...)) -> dict[str, Any]:
+        payload = await file.read()
+        return inbox_service.import_eml(ctx, payload, filename=file.filename or "message.eml")
+
+    @app.post("/api/inbox/sync")
+    def sync_inbox(limit: int = 20) -> dict[str, Any]:
+        return inbox_service.sync_imap(ctx, limit=limit)
+
+    @app.patch("/api/inbox/{email_id}")
+    def patch_inbox(email_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        return inbox_service.mark(ctx, email_id, str(body.get("status") or "read"))
 
     @app.get("/api/learning")
     def learning_summary() -> dict[str, Any]:

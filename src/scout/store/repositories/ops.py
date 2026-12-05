@@ -186,6 +186,66 @@ class OpsRepo(BaseRepo):
         )
         return self.db.query_one("SELECT * FROM email_outbox WHERE id = ?", (email_id,)) or {}
 
+    def create_inbox_email(
+        self,
+        *,
+        from_address: str,
+        to_address: str,
+        subject: str,
+        body_text: str,
+        received_at: str,
+        source: str = "eml",
+        external_id: str = "",
+        application_id: str | None = None,
+        job_id: str | None = None,
+    ) -> dict[str, Any]:
+        email_id = new_id("inbox")
+        self.db.execute(
+            "INSERT INTO email_inbox(id, application_id, job_id, from_address, to_address, subject, body_text, received_at, status, source, external_id, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?)",
+            (
+                email_id,
+                application_id,
+                job_id,
+                from_address,
+                to_address,
+                subject,
+                body_text,
+                received_at,
+                source,
+                external_id,
+                utc_now(),
+            ),
+        )
+        return self.db.query_one("SELECT * FROM email_inbox WHERE id = ?", (email_id,)) or {}
+
+    def list_inbox(self, limit: int = 50) -> list[dict[str, Any]]:
+        return self.db.query(
+            "SELECT * FROM email_inbox ORDER BY COALESCE(received_at, created_at) DESC LIMIT ?",
+            (limit,),
+        )
+
+    def get_inbox_email(self, email_id: str) -> dict[str, Any] | None:
+        return self.db.query_one("SELECT * FROM email_inbox WHERE id = ?", (email_id,))
+
+    def find_inbox_external(self, source: str, external_id: str) -> dict[str, Any] | None:
+        if not external_id:
+            return None
+        return self.db.query_one(
+            "SELECT * FROM email_inbox WHERE source = ? AND external_id = ?", (source, external_id)
+        )
+
+    def update_inbox_email(self, email_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        allowed = {"status", "application_id", "job_id"}
+        values = {key: value for key, value in fields.items() if key in allowed}
+        if values:
+            assignments = ", ".join(f"{key} = ?" for key in values)
+            self.db.execute(
+                f"UPDATE email_inbox SET {assignments} WHERE id = ?",
+                (*values.values(), email_id),
+            )
+        return self.db.query_one("SELECT * FROM email_inbox WHERE id = ?", (email_id,)) or {}
+
     def list_emails(self, limit: int = 50) -> list[dict[str, Any]]:
         return self.db.query(
             "SELECT * FROM email_outbox ORDER BY created_at DESC LIMIT ?", (limit,)

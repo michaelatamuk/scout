@@ -12,6 +12,7 @@ from openjiuwen.core.foundation.tool import LocalFunction, ToolCard
 from ..application import applications as app_service
 from ..application import approvals as approval_service
 from ..application import email as email_service
+from ..application import inbox as inbox_service
 from ..application import interviews as interview_service
 from ..application import learning, matching, tailoring
 from ..application import missions as mission_service
@@ -334,6 +335,37 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 "required": ["job_id", "signal"],
             },
             match_feedback,
+        )
+    )
+
+    def inbox(**kwargs: Any) -> dict[str, Any]:
+        action = str(kwargs.get("action") or "list")
+        if action == "list":
+            items = inbox_service.list_inbox(app, limit=int(kwargs.get("limit") or 20))
+            return _ok(items, [_cite("email", str(item["id"]), str(item.get("subject") or "")) for item in items])
+        if action == "sync":
+            return _ok(inbox_service.sync_imap(app, limit=int(kwargs.get("limit") or 20)))
+        if action == "mark":
+            record = inbox_service.mark(app, str(kwargs["email_id"]), str(kwargs.get("status") or "read"))
+            return _ok(record)
+        return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown inbox action: {action}"}}
+
+    tools.append(
+        _make(
+            run,
+            "inbox",
+            "Read recent employer email from the local inbox, sync IMAP if configured, or mark a message read/archived.",
+            {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["list", "sync", "mark"]},
+                    "email_id": {"type": "string"},
+                    "status": {"type": "string", "enum": ["new", "linked", "read", "archived"]},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                },
+                "required": ["action"],
+            },
+            inbox,
         )
     )
 

@@ -9,7 +9,24 @@ import type { Application } from "../types";
 const STATES = ["discovered", "shortlisted", "tailoring", "approved", "applied", "screening", "interview", "offer", "rejected", "withdrawn"];
 
 export function ApplicationsView() {
+  const queryClient = useQueryClient();
   const apps = useQuery<{ items: Application[] }>({ queryKey: ["applications"], queryFn: () => api.get("/api/applications") });
+  const inbox = useQuery<any>({ queryKey: ["inbox"], queryFn: () => api.get("/api/inbox") });
+  const importEmail = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/inbox/import", { method: "POST", body: form, headers: { "X-Scout-Client": "web" } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error?.message || "Import failed");
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  const sync = useMutation({
+    mutationFn: () => api.post("/api/inbox/sync"),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
   const items = apps.data?.items || [];
   return (
     <>
@@ -46,6 +63,44 @@ export function ApplicationsView() {
           </table>
         </div>
       )}
+
+      <SectionHead
+        eyebrow="Inbox"
+        title="Employer messages"
+        aside={
+          <div className="row wrap">
+            <label className="small" style={{ cursor: "pointer" }}>
+              <input
+                type="file"
+                accept=".eml"
+                style={{ display: "none" }}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) importEmail.mutate(file);
+                }}
+              />
+              Import .eml
+            </label>
+            <Button variant="quiet" onClick={() => sync.mutate()} disabled={sync.isPending}>Sync IMAP</Button>
+          </div>
+        }
+      />
+      <div className="card flush">
+        {(inbox.data?.items || []).length === 0 ? (
+          <div className="list-row"><span className="muted">No employer messages yet. Import an .eml file or configure IMAP.</span></div>
+        ) : (
+          (inbox.data?.items || []).slice(0, 8).map((email: any) => (
+            <div className="list-row" key={email.id}>
+              <Pill tone={email.status === "linked" ? "good" : ""}>{email.status}</Pill>
+              <div className="grow">
+                <div className="job-title">{email.subject}</div>
+                <div className="job-meta">{email.from_address} · {relative(email.received_at || email.created_at)}</div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+      <InlineError error={importEmail.error || sync.error} />
     </>
   );
 }
