@@ -13,7 +13,9 @@ type Offer = {
   base_salary: number;
   bonus: number;
   equity_value: number;
+  fx_rate?: number;
   annual_value?: number;
+  annual_value_base?: number;
   score?: number;
   rank?: number;
   pros?: string[];
@@ -38,6 +40,7 @@ const EMPTY = {
   growth_score: 3,
   risk_score: 3,
   decision_by: "",
+  fx_rate: 1,
   notes: "",
 };
 
@@ -57,6 +60,7 @@ export function OffersView() {
       commute_minutes: form.commute_minutes === "" ? null : Number(form.commute_minutes),
       growth_score: Number(form.growth_score) || 3,
       risk_score: Number(form.risk_score) || 3,
+      fx_rate: Number(form.fx_rate) || 1,
     }),
     onSuccess: () => {
       setForm(EMPTY);
@@ -115,6 +119,7 @@ export function OffersView() {
               <div className="field"><label>Growth (1-5)</label><input type="number" min={1} max={5} value={form.growth_score} onChange={(e) => setForm({ ...form, growth_score: e.target.value })} /></div>
               <div className="field"><label>Risk (1-5)</label><input type="number" min={1} max={5} value={form.risk_score} onChange={(e) => setForm({ ...form, risk_score: e.target.value })} /></div>
               <div className="field"><label>Decide by</label><input type="date" value={form.decision_by} onChange={(e) => setForm({ ...form, decision_by: e.target.value })} /></div>
+              <div className="field"><label>FX to base</label><input type="number" step="0.01" min="0" value={form.fx_rate} onChange={(e) => setForm({ ...form, fx_rate: e.target.value })} /><div className="small muted">1 = same currency. 1 USD in ILS would be about 3.7.</div></div>
             </div>
             <div className="actions" style={{ marginTop: 10 }}><Button variant="primary" onClick={() => add.mutate()} disabled={!form.company || add.isPending}>{add.isPending ? "Saving…" : "Add offer"}</Button></div>
             <InlineError error={add.error || offers.error || compare.error || accept.error || practice.error || decline.error} />
@@ -131,7 +136,7 @@ export function OffersView() {
                         <div className="row wrap"><Pill tone={offer.rank === 1 ? "good" : ""}>#{offer.rank || "-"}</Pill><strong>{offer.company}</strong><span className="small muted">{offer.title}</span></div>
                         <div className="small muted">{offer.location} · {offer.currency} {Number(offer.base_salary).toLocaleString()} / {offer.status}{offer.decision_by ? ` · decide by ${offer.decision_by}` : ""}</div>
                       </div>
-                      <div className="right"><strong>{offer.score ?? 0}/100</strong><div className="small muted">annual {Number(offer.annual_value || 0).toLocaleString()}</div></div>
+                      <div className="right"><strong>{offer.score ?? 0}/100</strong><div className="small muted">annual {Number(offer.annual_value_base ?? offer.annual_value ?? 0).toLocaleString()} base{offer.fx_rate && offer.fx_rate !== 1 ? ` · rate ${offer.fx_rate}` : ""}</div></div>
                     </div>
                     <div className="row wrap small" style={{ marginTop: 8 }}>
                       {(offer.pros || []).map((pro) => <Pill tone="good" key={pro}>{pro}</Pill>)}

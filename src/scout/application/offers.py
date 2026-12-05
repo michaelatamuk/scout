@@ -53,8 +53,13 @@ def _annual(offer: dict[str, Any]) -> float:
     return round(base + bonus + equity, 2)
 
 
+def _annual_base(offer: dict[str, Any]) -> float:
+    rate = float(offer.get("fx_rate") or 1)
+    return round(_annual(offer) * rate, 2)
+
+
 def _score(offer: dict[str, Any], max_annual: float) -> dict[str, Any]:
-    annual = _annual(offer)
+    annual = _annual_base(offer)
     comp = annual / max_annual if max_annual else 0
     commute = offer.get("commute_minutes")
     commute_score = max(0.0, 1 - float(commute) / 90) if commute is not None else 0.5
@@ -65,7 +70,8 @@ def _score(offer: dict[str, Any], max_annual: float) -> dict[str, Any]:
         0.40 * comp + 0.15 * commute_score + 0.10 * remote + 0.20 * growth + 0.15 * risk
     )
     return {
-        "annual_value": annual,
+        "annual_value": _annual(offer),
+        "annual_value_base": annual,
         "score": round(total, 1),
         "breakdown": {
             "compensation": round(comp * 100, 1),
@@ -82,7 +88,7 @@ def compare(ctx: Context, offer_ids: list[str] | None = None) -> dict[str, Any]:
     offers = [offer for offer in offers if offer.get("status") == "active"] or offers
     if not offers:
         return {"offers": [], "ranking": [], "best": None}
-    max_annual = max(_annual(offer) for offer in offers) or 1
+    max_annual = max(_annual_base(offer) for offer in offers) or 1
     scored = []
     for offer in offers:
         score = _score(offer, max_annual)
@@ -93,7 +99,7 @@ def compare(ctx: Context, offer_ids: list[str] | None = None) -> dict[str, Any]:
         item["rank"] = index
         item["pros"] = []
         item["cons"] = []
-        if item["annual_value"] == max_annual:
+        if item["annual_value_base"] == max_annual:
             item["pros"].append("Highest annual compensation.")
         if item["breakdown"]["commute"] >= 70:
             item["pros"].append("Short commute.")
@@ -105,7 +111,7 @@ def compare(ctx: Context, offer_ids: list[str] | None = None) -> dict[str, Any]:
             item["cons"].append("Limited growth signal.")
         if item["breakdown"]["risk"] <= 40:
             item["cons"].append("Higher risk signal.")
-        if item is not best and item["annual_value"] < max_annual:
+        if item is not best and item["annual_value_base"] < max_annual:
             item["cons"].append("Below the top offer on annual value.")
     return {
         "offers": scored,

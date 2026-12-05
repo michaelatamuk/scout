@@ -16,8 +16,8 @@ class OfferRepo(BaseRepo):
         self.db.execute(
             "INSERT INTO offers(id, application_id, job_id, company, title, location, currency, base_salary, "
             "bonus, equity_value, equity_years, period, remote_mode, commute_minutes, growth_score, risk_score, "
-            "notes, status, decision_by, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "notes, status, decision_by, fx_rate, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 offer_id,
                 fields.get("application_id"),
@@ -38,6 +38,7 @@ class OfferRepo(BaseRepo):
                 fields.get("notes", ""),
                 fields.get("status", "active"),
                 fields.get("decision_by", ""),
+                float(fields.get("fx_rate") or 1),
                 now,
                 now,
             ),
@@ -77,6 +78,7 @@ class OfferRepo(BaseRepo):
             "notes",
             "status",
             "decision_by",
+            "fx_rate",
             "onboarding_mission_id",
         }
         values = {key: value for key, value in fields.items() if key in allowed}

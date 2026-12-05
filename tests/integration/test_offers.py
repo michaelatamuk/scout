@@ -59,6 +59,26 @@ def test_offer_comparison_and_negotiation(demo_ctx) -> None:
     assert any(item["id"] == high["id"] for item in payload["offers"])
 
 
+def test_offer_fx_normalizes_currencies(demo_ctx) -> None:
+    offers.create(
+        demo_ctx,
+        {"company": "Local Co", "title": "Backend", "currency": "ILS", "base_salary": 30000},
+    )
+    usd = offers.create(
+        demo_ctx,
+        {
+            "company": "US Co",
+            "title": "Backend",
+            "currency": "USD",
+            "base_salary": 10000,
+            "fx_rate": 3.7,
+        },
+    )
+    result = offers.compare(demo_ctx)
+    assert result["best"]["id"] == usd["id"]
+    assert result["best"]["annual_value_base"] == 444000
+
+
 def test_negotiation_practice_starts_a_run(demo_ctx, monkeypatch) -> None:
     offer = offers.create(demo_ctx, {"company": "Acme", "title": "Backend", "base_salary": 30000})
     service = AgentService(demo_ctx)

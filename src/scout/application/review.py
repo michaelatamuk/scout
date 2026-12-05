@@ -58,7 +58,7 @@ def build(ctx: Context) -> dict[str, Any]:
     if offers:
         best = offers[0]
         deadline = str(best.get("decision_by") or "")
-        detail = f"Best package on your inputs: {best.get('currency')} {best.get('annual_value'):,.0f} a year."
+        detail = f"Best package on your inputs: {best.get('annual_value_base'):,.0f} in base currency a year."
         if deadline:
             detail = f"Decision due {deadline}. {detail}"
         priorities.append(

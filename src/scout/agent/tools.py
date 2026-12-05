@@ -725,6 +725,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     "risk_score",
                     "notes",
                     "decision_by",
+                    "fx_rate",
                 )
                 if key in kwargs and kwargs[key] is not None
             }
@@ -732,7 +733,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
         if action == "update":
             fields = {
                 key: kwargs[key]
-                for key in ("base_salary", "bonus", "equity_value", "status", "notes", "decision_by")
+                for key in ("base_salary", "bonus", "equity_value", "status", "notes", "decision_by", "fx_rate")
                 if key in kwargs
             }
             return _ok(offer_service.update(app, str(kwargs["offer_id"]), fields))
@@ -778,6 +779,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     "risk_score": {"type": "integer", "minimum": 1, "maximum": 5},
                     "notes": {"type": "string"},
                     "decision_by": {"type": "string"},
+                    "fx_rate": {"type": "number", "exclusiveMinimum": 0},
                 },
                 "required": ["action"],
             },

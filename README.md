@@ -92,8 +92,8 @@ What is proven:
   discussion, job context) with citations; no invented company facts.
 - Offer tracking with a deterministic package comparison (compensation, growth,
   commute, remote flexibility, risk), ranked shortlist and negotiation drafts
-  with levers, decision deadlines and decline; accepting an offer creates a
-  30/60/90 onboarding mission.
+  with levers, decision deadlines, a manual FX rate to a base currency, and
+  decline; accepting an offer creates a 30/60/90 onboarding mission.
   Negotiation practice runs with the agent; Scout never sends without approval.
 - An application package with copyable answers for salary, authorization,
   notice, relocation and profile links; mock interview practice through the
@@ -111,7 +111,7 @@ What is proven:
 - A complete JSON export (including offers, study topics, debriefs and email),
   consistent SQLite backup, restore, and full local data deletion via
   `scout delete --yes`.
-- 64 automated tests across domain, adapters, API, tools, missions, worker, and
+- 65 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native
