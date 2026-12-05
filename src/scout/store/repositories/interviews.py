@@ -47,6 +47,7 @@ class InterviewRepo(BaseRepo):
         )
         interview["questions"] = self.questions(interview_id)
         interview["stories"] = self.stories(interview_id)
+        interview["study"] = self.study_topics(interview_id)
         interview["research"] = self.get_research(str(interview.get("job_id") or ""))
         return interview
 
@@ -100,6 +101,48 @@ class InterviewRepo(BaseRepo):
             (interview_id,),
         )
         return [self.decode(row, "fact_ids") or {} for row in rows]
+
+    def study_topics(self, interview_id: str) -> list[dict[str, Any]]:
+        rows = self.db.query(
+            "SELECT * FROM interview_study_topics WHERE interview_id = ? ORDER BY seq, created_at",
+            (interview_id,),
+        )
+        return [self.decode(row, "resources") or {} for row in rows]
+
+    def replace_study_topics(self, interview_id: str, topics: list[dict[str, Any]]) -> None:
+        self.db.execute("DELETE FROM interview_study_topics WHERE interview_id = ?", (interview_id,))
+        now = utc_now()
+        for index, topic in enumerate(topics):
+            self.db.execute(
+                "INSERT INTO interview_study_topics(id, interview_id, seq, title, why, status, confidence, "
+                "resources_json, practice, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    new_id("study"),
+                    interview_id,
+                    index,
+                    topic.get("title", ""),
+                    topic.get("why", ""),
+                    topic.get("status", "todo"),
+                    int(topic.get("confidence", 0)),
+                    json.dumps(topic.get("resources", []), ensure_ascii=False),
+                    topic.get("practice", ""),
+                    topic.get("note", ""),
+                    now,
+                    now,
+                ),
+            )
+
+    def update_study_topic(self, topic_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        allowed = {"status", "confidence", "note"}
+        values = {key: value for key, value in fields.items() if key in allowed}
+        if values:
+            assignments = ", ".join(f"{key} = ?" for key in values)
+            self.db.execute(
+                f"UPDATE interview_study_topics SET {assignments}, updated_at = ? WHERE id = ?",
+                (*values.values(), utc_now(), topic_id),
+            )
+        row = self.db.query_one("SELECT * FROM interview_study_topics WHERE id = ?", (topic_id,))
+        return self.decode(row, "resources") or {}
 
     def replace_questions(self, interview_id: str, questions: list[dict[str, Any]]) -> None:
         self.db.execute("DELETE FROM interview_questions WHERE interview_id = ?", (interview_id,))

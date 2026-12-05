@@ -16,6 +16,7 @@ from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
     RedirectResponse,
+    Response,
     StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
@@ -634,6 +635,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/interviews/{interview_id}/practice")
     def practice_interview(interview_id: str) -> dict[str, Any]:
         return agents.interview_practice(interview_id)
+
+    @app.post("/api/interviews/{interview_id}/study")
+    def build_study_plan(interview_id: str) -> dict[str, Any]:
+        return interview_service.build_study_plan(ctx, interview_id)
+
+    @app.patch("/api/interviews/study/{topic_id}")
+    def update_study_topic(topic_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        return interview_service.update_study_topic(
+            ctx,
+            topic_id,
+            status=str(body.get("status") or ""),
+            confidence=body.get("confidence"),
+            note=str(body.get("note") or ""),
+        )
+
+    @app.get("/api/interviews/{interview_id}/calendar.ics")
+    def interview_calendar(interview_id: str) -> Response:
+        return Response(
+            content=interview_service.calendar_ics(ctx, interview_id),
+            media_type="text/calendar",
+            headers={"Content-Disposition": f'attachment; filename="scout-interview-{interview_id}.ics"'},
+        )
 
     @app.get("/api/generated-documents")
     def documents(job_id: str = "", application_id: str = "", kind: str = "", status: str = "") -> dict[str, Any]:

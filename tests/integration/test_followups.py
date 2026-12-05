@@ -56,6 +56,33 @@ def test_outcome_mission_is_proposed_for_closed_application(demo_ctx) -> None:
     assert result[0]["kind"] == "outcome_learning"
 
 
+def test_interview_study_plan_and_progress(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    interview = interviews.create(demo_ctx, job_id=items[0]["id"], stage="technical")
+    result = interviews.build_study_plan(demo_ctx, interview["id"])
+    assert result["study"]
+    first = result["study"][0]
+    updated = interviews.update_study_topic(
+        demo_ctx, first["id"], status="confident", confidence=90
+    )
+    assert updated["status"] == "confident"
+    assert updated["confidence"] == 90
+
+
+def test_interview_calendar_export(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    interview = interviews.create(
+        demo_ctx,
+        job_id=items[0]["id"],
+        stage="technical",
+        scheduled_at="2026-12-10T10:00:00+00:00",
+    )
+    ics = interviews.calendar_ics(demo_ctx, interview["id"])
+    assert "BEGIN:VCALENDAR" in ics
+    assert "DTSTART:20261210T100000Z" in ics
+    assert "END:VEVENT" in ics
+
+
 def test_model_interview_prep_falls_back_without_key(demo_ctx, monkeypatch) -> None:
     monkeypatch.delenv("SCOUT_LLM_API_KEY", raising=False)
     items, _total = demo_ctx.jobs.list_jobs()

@@ -141,6 +141,7 @@ export type Interview = {
   job_company?: string;
   questions?: any[];
   stories?: any[];
+  study?: any[];
   research?: any;
   notes?: string;
 };

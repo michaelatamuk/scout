@@ -697,6 +697,43 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
         )
     )
 
+    def interview_study(**kwargs: Any) -> dict[str, Any]:
+        action = str(kwargs.get("action") or "plan")
+        if action == "plan":
+            return _ok(interview_service.build_study_plan(app, str(kwargs["interview_id"])))
+        if action == "update":
+            return _ok(
+                interview_service.update_study_topic(
+                    app,
+                    str(kwargs["topic_id"]),
+                    status=str(kwargs.get("status") or ""),
+                    confidence=kwargs.get("confidence"),
+                    note=str(kwargs.get("note") or ""),
+                )
+            )
+        return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown interview_study action: {action}"}}
+
+    tools.append(
+        _make(
+            run,
+            "interview_study",
+            "Build or update a study plan for an interview: topics from requirements and gaps, resources, practice tasks, and confidence.",
+            {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["plan", "update"]},
+                    "interview_id": {"type": "string"},
+                    "topic_id": {"type": "string"},
+                    "status": {"type": "string", "enum": ["todo", "studying", "confident", "weak"]},
+                    "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+                    "note": {"type": "string"},
+                },
+                "required": ["action"],
+            },
+            interview_study,
+        )
+    )
+
     def brief_publish(**kwargs: Any) -> dict[str, Any]:
         brief = app.ops.save_brief(
             str(kwargs.get("date") or __import__("datetime").datetime.now(__import__("datetime").UTC).date().isoformat()),

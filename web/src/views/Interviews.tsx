@@ -52,11 +52,21 @@ export function InterviewView({ id }: { id: string }) {
     mutationFn: () => api.post<{ id: string }>(`/api/interviews/${id}/practice`),
     onSuccess: (run) => navigate(`/agent/${run.id}`),
   });
+  const study = useMutation({
+    mutationFn: () => api.post(`/api/interviews/${id}/study`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["interview", id] }),
+  });
+  const topic = useMutation({
+    mutationFn: ({ topicId, status, confidence }: { topicId: string; status: string; confidence?: number }) =>
+      api.patch(`/api/interviews/study/${topicId}`, { status, confidence }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["interview", id] }),
+  });
   if (interview.isLoading) return <Spinner label="Reading interview" />;
   if (interview.error || !interview.data) return <Empty title="Interview not found"><a href={href("/interviews")}>Back</a></Empty>;
   const i = interview.data;
   const questions = i.questions || [];
   const groups = Array.from(new Set(questions.map((q: any) => q.category)));
+  const studyTopics = i.study || [];
   return (
     <>
       <div className="page-head">
@@ -68,6 +78,7 @@ export function InterviewView({ id }: { id: string }) {
         <div className="actions">
           <Button variant="primary" onClick={() => prepare.mutate()} disabled={prepare.isPending}>{prepare.isPending ? "Preparing…" : "Prepare with Scout"}</Button>
           <Button variant="ghost" onClick={() => practice.mutate()} disabled={practice.isPending}><Icon name="mic" size={16} /> {practice.isPending ? "Starting…" : "Practice"}</Button>
+          {i.scheduled_at && <a className="btn btn-ghost" href={`/api/interviews/${id}/calendar.ics`}><Icon name="download" size={15} /> Add to calendar</a>}
         </div>
       </div>
       <InlineError error={prepare.error || practice.error} />
@@ -88,6 +99,33 @@ export function InterviewView({ id }: { id: string }) {
               </div>
             ))}
           </section>
+          <section className="card">
+            <SectionHead
+              eyebrow="Study plan"
+              title={`${studyTopics.length} topics`}
+              aside={<Button variant="quiet" onClick={() => study.mutate()} disabled={study.isPending}>{study.isPending ? "Building…" : "Build plan"}</Button>}
+            />
+            {studyTopics.length === 0 ? <p className="muted">Build a plan from the job requirements and your gaps.</p> : studyTopics.map((item: any) => (
+              <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px dashed var(--line)" }}>
+                <div className="between">
+                  <strong className="small">{item.title}</strong>
+                  <Pill tone={item.status === "confident" ? "good" : item.status === "weak" ? "bad" : ""}>{item.status} · {item.confidence}%</Pill>
+                </div>
+                <div className="small muted">{item.why}</div>
+                {(item.resources || []).map((resource: any) => (
+                  <a className="small" key={resource.url} href={resource.url} target="_blank" rel="noreferrer noopener">{resource.name} ↗</a>
+                ))}
+                {item.practice && <div className="small">{item.practice}</div>}
+                <div className="row wrap" style={{ marginTop: 6 }}>
+                  <button className="pill plain" onClick={() => topic.mutate({ topicId: item.id, status: "studying" })}>studying</button>
+                  <button className="pill good" onClick={() => topic.mutate({ topicId: item.id, status: "confident", confidence: 85 })}>confident</button>
+                  <button className="pill bad" onClick={() => topic.mutate({ topicId: item.id, status: "weak", confidence: 25 })}>weak</button>
+                </div>
+              </div>
+            ))}
+            <InlineError error={study.error || topic.error} />
+          </section>
+
           <section className="card">
             <SectionHead eyebrow="STAR" title="Stories from your facts" />
             {(i.stories || []).length === 0 ? <p className="muted">No STAR stories yet. Add achievements to your profile.</p> : (i.stories || []).map((story: any) => (

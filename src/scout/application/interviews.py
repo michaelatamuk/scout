@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from ..adapters.llm.client import ChatClient
+from ..domain.clock import parse_time, utc_now
 from ..domain.errors import NotFound, Validation
 from ..domain.text import truncate
 from .context import Context
@@ -232,6 +233,172 @@ def context_job(ctx: Context, interview: dict[str, Any]) -> dict[str, Any] | Non
         app = ctx.applications.get(str(interview["application_id"]))
         job_id = (app or {}).get("job_id")
     return ctx.jobs.get_job(str(job_id)) if job_id else None
+
+
+_STUDY_RESOURCES: dict[str, list[dict[str, str]]] = {
+    "postgresql": [
+        {"name": "PostgreSQL documentation", "url": "https://www.postgresql.org/docs/"},
+        {"name": "Use The Index, Luke", "url": "https://use-the-index-luke.com/"},
+    ],
+    "python": [{"name": "Python documentation", "url": "https://docs.python.org/3/"}],
+    "kafka": [{"name": "Apache Kafka documentation", "url": "https://kafka.apache.org/documentation/"}],
+    "docker": [{"name": "Docker documentation", "url": "https://docs.docker.com/"}],
+    "kubernetes": [{"name": "Kubernetes documentation", "url": "https://kubernetes.io/docs/"}],
+    "spark": [{"name": "Apache Spark documentation", "url": "https://spark.apache.org/docs/latest/"}],
+    "airflow": [{"name": "Apache Airflow documentation", "url": "https://airflow.apache.org/docs/"}],
+    "aws": [{"name": "AWS documentation", "url": "https://docs.aws.amazon.com/"}],
+    "go": [{"name": "Go documentation", "url": "https://go.dev/doc/"}],
+    "java": [{"name": "Java documentation", "url": "https://docs.oracle.com/en/java/"}],
+    "scala": [{"name": "Scala documentation", "url": "https://docs.scala-lang.org/"}],
+    "sql": [{"name": "SQL tutorial", "url": "https://www.postgresql.org/docs/current/tutorial.html"}],
+    "system design": [
+        {"name": "System Design Primer", "url": "https://github.com/donnemartin/system-design-primer"}
+    ],
+}
+
+
+def _study_resources(skill: str, company: str = "") -> list[dict[str, str]]:
+    key = skill.strip().lower().replace("_", " ")
+    for name, resources in _STUDY_RESOURCES.items():
+        if name in key or key in name:
+            return resources
+    if company:
+        return [
+            {
+                "name": f"Search {skill} for {company}",
+                "url": f"https://www.google.com/search?q={skill}+{company}+interview",
+            }
+        ]
+    return [{"name": f"Search {skill} documentation", "url": f"https://www.google.com/search?q={skill}+documentation"}]
+
+
+def build_study_plan(ctx: Context, interview_id: str) -> dict[str, Any]:
+    interview = get(ctx, interview_id)
+    job = context_job(ctx, interview)
+    if job is None:
+        raise Validation("The interview has no job to prepare from.")
+    requirements = ctx.jobs.list_requirements(str(job["id"]))
+    match = ctx.matches.latest(str(job["id"])) or {}
+    evidence = {str(item.get("requirement_id")): item for item in match.get("evidence", [])}
+    topics: list[dict[str, Any]] = []
+    for requirement in requirements:
+        if requirement.get("kind") not in {"must_have", "nice_to_have"}:
+            continue
+        skill = str(requirement.get("skill") or requirement.get("quote") or "").strip()
+        if not skill:
+            continue
+        item = evidence.get(str(requirement.get("id"))) or {}
+        gap = item.get("polarity") != "support"
+        topics.append(
+            {
+                "title": skill.replace("_", " ").title(),
+                "why": (
+                    f"Gap on a {requirement.get('kind', 'role')} requirement: "
+                    f"{truncate(str(requirement.get('quote') or skill), 180)}"
+                    if gap
+                    else f"Important requirement you can strengthen: {truncate(str(requirement.get('quote') or skill), 180)}"
+                ),
+                "status": "todo",
+                "confidence": 0,
+                "resources": _study_resources(skill, str(job.get("company") or "")),
+                "practice": (
+                    f"Write a 5-line explanation of {skill} and one concrete example. "
+                    "If you have no example, say so and describe what you would build to learn it."
+                ),
+            }
+        )
+    topics.append(
+        {
+            "title": "Company research",
+            "why": "Understand the product, recent news, engineering blog and likely interview topics.",
+            "status": "todo",
+            "confidence": 0,
+            "resources": [
+                {
+                    "name": f"Search {job.get('company') or 'company'} news and engineering",
+                    "url": f"https://www.google.com/search?q={job.get('company') or ''}+engineering+blog+news",
+                }
+            ],
+            "practice": "Write 3 questions to ask them and 3 talking points about their product.",
+        }
+    )
+    topics.append(
+        {
+            "title": "STAR stories",
+            "why": "Behavioral questions need concrete examples from your own facts.",
+            "status": "todo",
+            "confidence": 0,
+            "resources": [],
+            "practice": "Prepare 3 STAR stories from your achievements; keep each under 90 seconds.",
+        }
+    )
+    ctx.interviews.replace_study_topics(interview_id, topics[:7])
+    ctx.audit("interview.study_plan", "interview", interview_id, f"Built study plan with {len(topics[:7])} topics")
+    return get(ctx, interview_id)
+
+
+def update_study_topic(
+    ctx: Context,
+    topic_id: str,
+    *,
+    status: str = "",
+    confidence: int | None = None,
+    note: str = "",
+) -> dict[str, Any]:
+    fields: dict[str, Any] = {}
+    if status:
+        if status not in {"todo", "studying", "confident", "weak"}:
+            raise Validation("Unknown study status.")
+        fields["status"] = status
+    if confidence is not None:
+        fields["confidence"] = max(0, min(100, int(confidence)))
+    if note:
+        fields["note"] = note
+    result = ctx.interviews.update_study_topic(topic_id, fields)
+    ctx.audit("interview.study_topic", "study_topic", topic_id, f"Study topic: {result.get('status')}")
+    return result
+
+
+def _ics_escape(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
+def calendar_ics(ctx: Context, interview_id: str) -> str:
+    interview = get(ctx, interview_id)
+    job = context_job(ctx, interview)
+    start = parse_time(str(interview.get("scheduled_at") or ""))
+    if start is None:
+        raise Validation("Set a date and time for the interview before exporting it to a calendar.")
+    minutes = int(interview.get("duration_minutes") or 45)
+    end = start + __import__("datetime").timedelta(minutes=minutes)
+    title = str((job or {}).get("title") or interview.get("stage") or "Interview")
+    company = str((job or {}).get("company") or "")
+    description = interview.get("notes") or f"Interview preparation in Scout: {title} at {company}."
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Scout//Career Agent//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        f"UID:{interview_id}@scout.local",
+        f"DTSTAMP:{utc_now().replace('-', '').replace(':', '').split('+')[0]}Z",
+        f"DTSTART:{start.strftime('%Y%m%dT%H%M%SZ')}",
+        f"DTEND:{end.strftime('%Y%m%dT%H%M%SZ')}",
+        f"SUMMARY:{_ics_escape(f'Interview: {title}' + (f' at {company}' if company else ''))}",
+        f"DESCRIPTION:{_ics_escape(description)}",
+        f"LOCATION:{_ics_escape(str(interview.get('location') or interview.get('format') or 'Online'))}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ]
+    return "\r\n".join(lines)
 
 
 def save_research(ctx: Context, job_id: str, content_md: str, sources: list[dict[str, Any]]) -> dict[str, Any]:

@@ -35,6 +35,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_doctor(args)
         if args.command == "delete":
             return _cmd_delete(args)
+        if args.command == "restore":
+            return _cmd_restore(args)
         ctx = open_context(home=Path(args.home).expanduser() if getattr(args, "home", None) else None)
         if args.command == "worker":
             return _cmd_worker(ctx, args)
@@ -146,6 +148,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     delete = sub.add_parser("delete", help="Delete all local Scout data")
     delete.add_argument("--yes", action="store_true", help="Skip the interactive confirmation")
+
+    restore = sub.add_parser("restore", help="Restore the database from a Scout backup")
+    restore.add_argument("path")
+    restore.add_argument("--yes", action="store_true", help="Skip the interactive confirmation")
     return parser
 
 
@@ -305,6 +311,31 @@ def _cmd_delete(args: argparse.Namespace) -> int:
             return 1
     shutil.rmtree(settings.home, ignore_errors=True)
     print(f"Deleted {settings.home}")
+    return 0
+
+
+def _cmd_restore(args: argparse.Namespace) -> int:
+    settings = load_settings(home=Path(args.home).expanduser() if args.home else None)
+    source = Path(args.path).expanduser()
+    if not source.is_file():
+        print(f"Backup not found: {source}", file=sys.stderr)
+        return 1
+    with source.open("rb") as handle:
+        if handle.read(16) != b"SQLite format 3\x00":
+            print("That file is not a SQLite backup.", file=sys.stderr)
+            return 1
+    if not args.yes:
+        answer = input(f"Replace {settings.db_path} with {source}? Type RESTORE: ")
+        if answer != "RESTORE":
+            print("Cancelled.")
+            return 1
+    settings.home.mkdir(parents=True, exist_ok=True)
+    for suffix in ("-wal", "-shm"):
+        with __import__("contextlib").suppress(FileNotFoundError):
+            Path(str(settings.db_path) + suffix).unlink()
+    shutil.copy2(source, settings.db_path)
+    print(f"Restored {settings.db_path} from {source}")
+    print("Stop and restart Scout if it is running.")
     return 0
 
 

@@ -25,6 +25,21 @@ def test_cli_delete_removes_all_data(tmp_path, capsys) -> None:
     assert not home.exists()
 
 
+def test_cli_backup_and_restore(tmp_path, capsys) -> None:
+    home = tmp_path / "home"
+    backup = tmp_path / "scout-backup.db"
+    assert main(["--home", str(home), "init", "--demo"]) == 0
+    assert main(["--home", str(home), "backup", "--dir", str(backup)]) == 0
+    assert backup.exists()
+    assert main(["--home", str(home), "delete", "--yes"]) == 0
+    assert main(["--home", str(home), "restore", str(backup), "--yes"]) == 0
+    capsys.readouterr()
+    assert main(["--home", str(home), "status", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["missions"]
+    assert payload["coverage"]["percent"] > 0
+
+
 def test_cli_export(tmp_path, capsys) -> None:
     home = tmp_path / "home"
     assert main(["--home", str(home), "init", "--demo"]) == 0
