@@ -589,8 +589,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return interview_service.update(ctx, interview_id, body)
 
     @app.post("/api/interviews/{interview_id}/prepare")
-    def prepare_interview(interview_id: str) -> dict[str, Any]:
-        return interview_service.prepare(ctx, interview_id)
+    def prepare_interview(interview_id: str, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        return interview_service.prepare(
+            ctx, interview_id, use_model=bool(body.get("use_model", True))
+        )
 
     @app.get("/api/generated-documents")
     def documents(job_id: str = "", application_id: str = "", kind: str = "", status: str = "") -> dict[str, Any]:

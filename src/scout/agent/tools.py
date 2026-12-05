@@ -673,7 +673,11 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
     )
 
     def interviews_prepare(**kwargs: Any) -> dict[str, Any]:
-        result = interview_service.prepare(app, str(kwargs["interview_id"]))
+        result = interview_service.prepare(
+            app,
+            str(kwargs["interview_id"]),
+            use_model=bool(kwargs.get("use_model", True)),
+        )
         return _ok(result)
 
     tools.append(
@@ -681,7 +685,14 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             run,
             "interviews_prepare",
             "Prepare questions, STAR stories, and research prompts for an interview from role requirements and real facts.",
-            {"type": "object", "properties": {"interview_id": {"type": "string"}}, "required": ["interview_id"]},
+            {
+                "type": "object",
+                "properties": {
+                    "interview_id": {"type": "string"},
+                    "use_model": {"type": "boolean", "description": "Use the model to write role-specific questions."},
+                },
+                "required": ["interview_id"],
+            },
             interviews_prepare,
         )
     )

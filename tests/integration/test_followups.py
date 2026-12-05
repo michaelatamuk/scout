@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scout.application import applications, email, learning, matching, tailoring
+from scout.application import applications, email, interviews, learning, matching, tailoring
 from scout.worker.runtime import WorkerRuntime
 
 
@@ -45,6 +45,14 @@ def test_outcome_mission_is_proposed_for_closed_application(demo_ctx) -> None:
     result = worker._outcome_missions()
     assert result
     assert result[0]["kind"] == "outcome_learning"
+
+
+def test_model_interview_prep_falls_back_without_key(demo_ctx, monkeypatch) -> None:
+    monkeypatch.delenv("SCOUT_LLM_API_KEY", raising=False)
+    items, _total = demo_ctx.jobs.list_jobs()
+    interview = interviews.create(demo_ctx, job_id=items[0]["id"], stage="technical")
+    result = interviews.prepare(demo_ctx, interview["id"], use_model=True)
+    assert result["questions"]
 
 
 def test_learning_summary_shape(demo_ctx) -> None:

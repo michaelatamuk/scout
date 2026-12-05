@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from ..adapters.llm.client import ChatClient
 from ..domain.errors import NotFound, Validation
 from ..domain.text import truncate
 from .context import Context
@@ -62,7 +64,76 @@ def update(ctx: Context, interview_id: str, fields: dict[str, Any]) -> dict[str,
     return updated
 
 
-def prepare(ctx: Context, interview_id: str) -> dict[str, Any]:
+def _model_questions(
+    ctx: Context,
+    job: dict[str, Any],
+    requirements: list[dict[str, Any]],
+    facts: list[dict[str, Any]],
+    fallback: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    key = ctx.secret_value("llm_api_key")
+    if not key:
+        return fallback
+    fact_lines = "\n".join(
+        f"- {fact.get('kind')}: {fact.get('title')} | {fact.get('detail') or ''} | "
+        f"{fact.get('organization') or ''} | {fact.get('metric') or ''}"
+        for fact in facts[:12]
+    )
+    skills = ", ".join(
+        str(item.get("skill") or "") for item in requirements if item.get("skill")
+    )
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You prepare a candidate for one job interview. Use only the FACTS for candidate "
+                "claims. Never invent experience, employers, dates, numbers or skills. "
+                "Return a JSON array only. Each item: {category, question, why}. "
+                "Categories: must-have, gap, behavioral, ask-them."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"Company: {job.get('company') or ''}\n"
+                f"Role: {job.get('title') or ''}\n"
+                f"Requirements: {skills}\n\n"
+                f"FACTS:\n{fact_lines}\n\n"
+                "Write 8-10 questions: 2 must-have, 2 gap, 3 behavioral, 2 ask-them. "
+                "Behavioral questions must be answerable from the FACTS."
+            ),
+        },
+    ]
+    try:
+        text = ChatClient(ctx.settings.ai_base_url, key, ctx.settings.ai_model).complete(
+            messages, temperature=0.2, max_tokens=2500
+        )
+        start = text.find("[")
+        end = text.rfind("]")
+        if start < 0 or end <= start:
+            return fallback
+        payload = json.loads(text[start : end + 1])
+    except Exception:
+        return fallback
+    questions: list[dict[str, Any]] = []
+    for item in payload if isinstance(payload, list) else []:
+        if not isinstance(item, dict):
+            continue
+        question = str(item.get("question") or "").strip()
+        if not question:
+            continue
+        questions.append(
+            {
+                "category": str(item.get("category") or "behavioral"),
+                "question": question,
+                "why": str(item.get("why") or "Prepared from the role and your facts."),
+                "fact_ids": [],
+            }
+        )
+    return questions[:12] if len(questions) >= 5 else fallback
+
+
+def prepare(ctx: Context, interview_id: str, *, use_model: bool = False) -> dict[str, Any]:
     interview = get(ctx, interview_id)
     job = context_job(ctx, interview)
     if job is None:
@@ -127,6 +198,8 @@ def prepare(ctx: Context, interview_id: str) -> dict[str, Any]:
             },
         ]
     )
+    if use_model:
+        questions = _model_questions(ctx, job, requirements, facts, questions)
     ctx.interviews.replace_questions(interview_id, questions)
     stories = []
     for achievement in achievements[:4]:
