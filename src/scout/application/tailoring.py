@@ -35,6 +35,7 @@ def generate(
     tone: str = "direct",
     length: str = "standard",
     use_model: bool = False,
+    force: bool = False,
 ) -> dict[str, Any]:
     job = ctx.jobs.get_job(job_id)
     if job is None:
@@ -51,6 +52,22 @@ def generate(
     app_id = str(app["id"])
     documents = []
     for kind in kinds:
+        if kind == DocumentKind.COVER_LETTER.value and use_model and not force:
+            reusable = next(
+                (
+                    item
+                    for item in ctx.documents.list_generated(job_id=job_id, kind=kind)
+                    if item.get("status") in {"draft", "validated"}
+                    and int(item.get("rejected_claims") or 0) == 0
+                    and item.get("model_provider") != "rules"
+                ),
+                None,
+            )
+            if reusable is not None:
+                reusable_doc = ctx.documents.get(str(reusable["id"]))
+                if reusable_doc:
+                    documents.append(reusable_doc)
+                    continue
         if kind == DocumentKind.CV.value:
             composed = compose_cv(profile_data, facts, job, requirements, tone=tone, length=length)
         elif kind == DocumentKind.COVER_LETTER.value:
@@ -89,9 +106,21 @@ def generate(
             content_sha256=content_sha,
             diff_sha256=diff_sha,
             diff=diff,
-            model_provider="rules",
-            model_name="",
-            prompt_version="rules-v1",
+            model_provider=(
+                "DeepSeek"
+                if use_model and kind == DocumentKind.COVER_LETTER.value
+                else "rules"
+            ),
+            model_name=(
+                ctx.settings.ai_model
+                if use_model and kind == DocumentKind.COVER_LETTER.value
+                else ""
+            ),
+            prompt_version=(
+                "model-v1"
+                if use_model and kind == DocumentKind.COVER_LETTER.value
+                else "rules-v1"
+            ),
             claims=composed.claims,
         )
         doc["warnings"] = composed.warnings

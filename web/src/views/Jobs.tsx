@@ -101,8 +101,12 @@ export function JobView({ id }: { id: string }) {
     mutationFn: () => api.post(`/api/jobs/${id}/application`, { job_id: id, state: "shortlisted" }),
     onSuccess: (data: any) => navigate(`/applications/${data.id}`),
   });
+  const feedback = useMutation({
+    mutationFn: (signal: string) => api.post(`/api/jobs/${id}/feedback`, { signal, reasons: [] }),
+    onSuccess: () => { setNotice("Feedback saved. Scout will use it."); queryClient.invalidateQueries(); },
+  });
   const tailor = useMutation({
-    mutationFn: () => api.post<{ documents: Document[] }>(`/api/jobs/${id}/tailor`, { kinds: ["cv", "cover_letter"] }),
+    mutationFn: () => api.post<{ documents: Document[] }>(`/api/jobs/${id}/tailor`, { kinds: ["cv", "cover_letter"], use_model: true }),
     onSuccess: (data) => { setDocs(data.documents || []); setTab("tailor"); setNotice("Draft created. Review the claims and diff, then approve the export."); },
   });
   const approve = useMutation({
@@ -123,6 +127,8 @@ export function JobView({ id }: { id: string }) {
           <p>{j.company} · {j.location || "Location not stated"} · {titleCase(j.remote_mode)} · {salary(j.salary)}</p>
         </div>
         <div className="actions">
+          <Button variant="ghost" onClick={() => feedback.mutate("good")}><Icon name="check" size={15} /> Good fit</Button>
+          <Button variant="ghost" onClick={() => feedback.mutate("bad")}>Not for me</Button>
           <Button variant="ghost" onClick={() => state.mutate("shortlisted")}><Icon name="star" size={15} /> Shortlist</Button>
           <Button variant="ghost" onClick={() => state.mutate("hidden")}>Hide</Button>
           <Button variant="primary" onClick={() => application.mutate()} disabled={application.isPending}>Start application</Button>
@@ -138,7 +144,7 @@ export function JobView({ id }: { id: string }) {
             </div>
             {m?.summary && <p className="serif" style={{ fontSize: 18, marginTop: 18 }}>{m.summary}</p>}
             {notice && <div className="card soft" style={{ marginTop: 12 }}><span className="small">{notice}</span></div>}
-            <InlineError error={tailor.error || approve.error || application.error} />
+            <InlineError error={tailor.error || approve.error || application.error || feedback.error} />
             <div className="tabs">
               <button className={`tab ${tab === "match" ? "active" : ""}`} onClick={() => setTab("match")}>Match evidence</button>
               <button className={`tab ${tab === "posting" ? "active" : ""}`} onClick={() => setTab("posting")}>Posting</button>

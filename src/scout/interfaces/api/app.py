@@ -412,6 +412,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             tone=str(body.get("tone") or "direct"),
             length=str(body.get("length") or "standard"),
             use_model=bool(body.get("use_model")),
+            force=bool(body.get("force")),
         )
 
     @app.post("/api/jobs/{job_id}/application")
@@ -530,6 +531,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/applications/{application_id}/followups")
     def create_followup(application_id: str, body: FollowupCreate) -> dict[str, Any]:
         return application_service.add_followup(ctx, application_id, body.due_at, body.kind, body.note)
+
+    @app.post("/api/applications/{application_id}/followups/draft")
+    def draft_followup(application_id: str, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        return application_service.draft_followup(
+            ctx,
+            application_id,
+            due_at=str(body.get("due_at") or ""),
+            kind=str(body.get("kind") or "follow_up"),
+        )
 
     @app.patch("/api/followups/{followup_id}")
     def patch_followup(followup_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:

@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..agent.service import AgentService
+from ..application import onboarding as onboarding_service
 from ..application.context import Context
 from ..application.sources import scan_all
 from ..domain.clock import parse_time, utc_now
@@ -31,6 +32,8 @@ class WorkerRuntime:
         self._stop.set()
 
     def run_once(self) -> dict[str, Any]:
+        if onboarding_service.status(self.app).get("needed"):
+            return {"ok": True, "skipped": "onboarding"}
         if not self.app.ops.acquire_lease(self.holder, ttl_seconds=1800):
             return {"ok": False, "reason": "lease_held"}
         reconciled = self.app.ops.reconcile_runs()

@@ -138,6 +138,40 @@ def add_followup(ctx: Context, app_id: str, due_at: str, kind: str = "follow_up"
     return followup
 
 
+def draft_followup(ctx: Context, app_id: str, *, due_at: str = "", kind: str = "follow_up") -> dict[str, Any]:
+    from ..domain.clock import plus_days
+
+    app = get(ctx, app_id)
+    job = ctx.jobs.get_job(str(app.get("job_id") or ""))
+    if job is None:
+        raise NotFound("Job")
+    profile = ctx.profile.get() or {}
+    person = profile.get("profile", {})
+    facts = ctx.profile.list_facts()
+    skills = [str(fact.get("title") or "") for fact in facts if fact.get("kind") == "skill"][:4]
+    name = str(person.get("full_name") or "I")
+    company = str(job.get("company") or "your team")
+    title = str(job.get("title") or "the role")
+    applied = str(app.get("applied_at") or "")
+    when = f"on {applied[:10]}" if applied else "recently"
+    draft = (
+        f"Subject: Following up on {title} at {company}\n\n"
+        f"Hi {company} team,\n\n"
+        f"I applied for the {title} role {when} and remain very interested. "
+        f"My background in {', '.join(skills) if skills else 'backend engineering'} maps well to the role, "
+        f"and I would welcome the chance to discuss how I can help.\n\n"
+        f"Best regards,\n{name}"
+    )
+    followup = ctx.applications.add_followup(
+        app_id,
+        due_at or plus_days(None, 7),
+        kind or "follow_up",
+        draft,
+    )
+    ctx.audit("followup.drafted", "application", app_id, f"Drafted follow-up for {title}")
+    return {"followup": followup, "draft": draft}
+
+
 def update_followup(ctx: Context, followup_id: str, fields: dict[str, Any]) -> dict[str, Any]:
     result = ctx.applications.update_followup(followup_id, fields)
     ctx.audit("followup.updated", "followup", followup_id, f"Status {result.get('status')}")

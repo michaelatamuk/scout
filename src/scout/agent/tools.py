@@ -467,6 +467,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             tone=str(kwargs.get("tone") or "direct"),
             length=str(kwargs.get("length") or "standard"),
             use_model=bool(kwargs.get("use_model")),
+            force=bool(kwargs.get("force")),
         )
         docs = result.get("documents", [])
         citations = [_cite("document", str(doc["id"]), str(doc.get("title") or "")) for doc in docs]
@@ -506,6 +507,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     "tone": {"type": "string", "enum": ["direct", "warm", "formal"]},
                     "length": {"type": "string", "enum": ["short", "standard", "detailed"]},
                     "use_model": {"type": "boolean", "description": "Let the model write the cover letter; claims still validate."},
+                    "force": {"type": "boolean", "description": "Regenerate even if a grounded draft already exists."},
                 },
                 "required": ["job_id"],
             },
@@ -589,6 +591,15 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     note=str(kwargs.get("note") or ""),
                 )
             )
+        if action == "draft_followup":
+            return _ok(
+                app_service.draft_followup(
+                    app,
+                    str(kwargs["application_id"]),
+                    due_at=str(kwargs.get("due_at") or ""),
+                    kind=str(kwargs.get("kind") or "follow_up"),
+                )
+            )
         return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown applications action: {action}"}}
 
     tools.append(
@@ -599,7 +610,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["list", "get", "create", "transition", "followup"]},
+                    "action": {"type": "string", "enum": ["list", "get", "create", "transition", "followup", "draft_followup"]},
                     "application_id": {"type": "string"},
                     "job_id": {"type": "string"},
                     "state": {"type": "string"},
