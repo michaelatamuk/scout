@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from ..adapters.llm.client import ChatClient
-from ..domain.clock import parse_time, utc_now
+from ..domain.clock import parse_time, plus_days, utc_now
 from ..domain.errors import NotFound, Validation
 from ..domain.text import truncate
 from .context import Context
@@ -350,6 +350,12 @@ def update_study_topic(
         if status not in {"todo", "studying", "confident", "weak"}:
             raise Validation("Unknown study status.")
         fields["status"] = status
+        if status == "confident":
+            fields["next_review_at"] = plus_days(None, 4)
+        elif status in {"weak", "studying"}:
+            fields["next_review_at"] = plus_days(None, 1)
+        elif status == "todo":
+            fields["next_review_at"] = ""
     if confidence is not None:
         fields["confidence"] = max(0, min(100, int(confidence)))
     if note:

@@ -148,7 +148,8 @@ class InterviewRepo(BaseRepo):
         for index, topic in enumerate(topics):
             self.db.execute(
                 "INSERT INTO interview_study_topics(id, interview_id, seq, title, why, status, confidence, "
-                "resources_json, practice, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "resources_json, practice, note, next_review_at, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     new_id("study"),
                     interview_id,
@@ -160,13 +161,14 @@ class InterviewRepo(BaseRepo):
                     json.dumps(topic.get("resources", []), ensure_ascii=False),
                     topic.get("practice", ""),
                     topic.get("note", ""),
+                    topic.get("next_review_at", ""),
                     now,
                     now,
                 ),
             )
 
     def update_study_topic(self, topic_id: str, fields: dict[str, Any]) -> dict[str, Any]:
-        allowed = {"status", "confidence", "note"}
+        allowed = {"status", "confidence", "note", "next_review_at"}
         values = {key: value for key, value in fields.items() if key in allowed}
         if values:
             assignments = ", ".join(f"{key} = ?" for key in values)

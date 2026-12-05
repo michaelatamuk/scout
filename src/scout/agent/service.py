@@ -7,7 +7,7 @@ from typing import Any
 from ..application.context import Context
 from ..application.missions import mission_prompt
 from ..application.sources import source_health
-from ..domain.clock import day_key, utc_now
+from ..domain.clock import day_key, is_due, utc_now
 from ..domain.errors import NotFound, Validation
 from .runtime import OpenJiuwenRuntime
 
@@ -166,7 +166,7 @@ class AgentService:
         items: list[dict[str, Any]] = []
         for interview in self.app.interviews.list_interviews(upcoming=True):
             for topic in self.app.interviews.study_topics(str(interview["id"])):
-                if topic.get("status") == "confident":
+                if topic.get("status") == "confident" and not is_due(topic.get("next_review_at")):
                     continue
                 items.append(
                     {
@@ -180,6 +180,7 @@ class AgentService:
                         "practice": topic.get("practice"),
                         "status": topic.get("status"),
                         "confidence": topic.get("confidence"),
+                        "next_review_at": topic.get("next_review_at"),
                         "resources": topic.get("resources") or [],
                     }
                 )

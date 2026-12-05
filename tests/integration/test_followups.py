@@ -67,6 +67,7 @@ def test_interview_study_plan_and_progress(demo_ctx) -> None:
     )
     assert updated["status"] == "confident"
     assert updated["confidence"] == 90
+    assert updated["next_review_at"]
 
 
 def test_interview_debrief_and_thank_you(demo_ctx) -> None:

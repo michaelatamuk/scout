@@ -1,4 +1,4 @@
-# Scout
+﻿# Scout
 
 **A private, local-first career agent that actually runs the search with you.**
 
@@ -8,8 +8,8 @@ explains matches with evidence, drafts tailored documents, prepares interviews,
 tracks follow-ups, and learns from outcomes. You keep the decisions that matter.
 
 The agent runs on [openjiuwen](https://openjiuwen.com) `ReActAgent` with
-DeepSeek as the first model provider. Everything else — the database, the source
-adapters, the approval kernel, the API, the worker, and the web UI — runs on your
+DeepSeek as the first model provider. Everything else â€” the database, the source
+adapters, the approval kernel, the API, the worker, and the web UI â€” runs on your
 machine.
 
 | Today: Scout's plan | Agent run: evidence, tools, answers |
@@ -17,29 +17,29 @@ machine.
 | ![Scout Today](docs/assets/today.jpeg) | ![Agent trace](docs/assets/agent-trace.jpeg) |
 
 ```
-              ┌──────────────────────────────────────────────┐
-              │  Today · Missions · Agent trace · Jobs …      │
-              │  local web UI (React + Vite) and CLI          │
-              └───────────────────────┬──────────────────────┘
-                                      │
-              ┌───────────────────────▼──────────────────────┐
-              │  AgentService + openjiuwen ReActAgent         │
-              │  mission planner · 16 career tools · skills   │
-              │  HITL rails · run/message/tool-call trace     │
-              └───────┬──────────────────────────────┬───────┘
-                      │                              │
-      ┌───────────────▼──────────────┐   ┌───────────▼────────────┐
-      │  Application services        │   │  Background worker     │
-      │  matching · tailoring        │   │  scans · briefs        │
-      │  applications · interviews   │   │  follow-ups · leases   │
-      │  approvals · sources         │   └───────────┬────────────┘
-      └───────────────┬──────────────┘               │
-                      │                              │
-      ┌───────────────▼──────────────────────────────▼────────────┐
-      │  Domain + evidence/approval kernel + repositories          │
-      │  claims validation · state machines · audit · hashes       │
-      └───────────────────────────┬────────────────────────────────┘
-                                  │
+              â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+              â”‚  Today Â· Missions Â· Agent trace Â· Jobs â€¦      â”‚
+              â”‚  local web UI (React + Vite) and CLI          â”‚
+              â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                      â”‚
+              â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+              â”‚  AgentService + openjiuwen ReActAgent         â”‚
+              â”‚  mission planner Â· 16 career tools Â· skills   â”‚
+              â”‚  HITL rails Â· run/message/tool-call trace     â”‚
+              â””â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜
+                      â”‚                              â”‚
+      â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+      â”‚  Application services        â”‚   â”‚  Background worker     â”‚
+      â”‚  matching Â· tailoring        â”‚   â”‚  scans Â· briefs        â”‚
+      â”‚  applications Â· interviews   â”‚   â”‚  follow-ups Â· leases   â”‚
+      â”‚  approvals Â· sources         â”‚   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+      â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜               â”‚
+                      â”‚                              â”‚
+      â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+      â”‚  Domain + evidence/approval kernel + repositories          â”‚
+      â”‚  claims validation Â· state machines Â· audit Â· hashes       â”‚
+      â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                  â”‚
                     SQLite (default) or Postgres
 ```
 
@@ -188,8 +188,8 @@ scout delete --yes                  Delete all local Scout data
 
 ## How a mission works
 
-1. **You state a goal.** “Land a senior backend role in Tel Aviv and apply
-   carefully.” Scout creates a mission and a plan with agent and human steps.
+1. **You state a goal.** â€œLand a senior backend role in Tel Aviv and apply
+   carefully.â€ Scout creates a mission and a plan with agent and human steps.
 2. **Scout plans and executes safe steps.** It reads context, searches sources,
    scores jobs, explains must-have gaps, and proposes the next move.
 3. **Scout asks when information is missing.** The `ask_user` rail pauses the
@@ -295,3 +295,4 @@ market and source research.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+

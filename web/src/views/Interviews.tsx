@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Button, Empty, Icon, InlineError, Markdown, Pill, SectionHead, Spinner, StatePill } from "../components";
-import { time } from "../format";
+import { date, time } from "../format";
 import { href, navigate } from "../router";
 import type { Interview } from "../types";
 
@@ -136,7 +136,7 @@ export function InterviewView({ id }: { id: string }) {
                   <strong className="small">{item.title}</strong>
                   <Pill tone={item.status === "confident" ? "good" : item.status === "weak" ? "bad" : ""}>{item.status} · {item.confidence}%</Pill>
                 </div>
-                <div className="small muted">{item.why}</div>
+                <div className="small muted">{item.why}{item.next_review_at ? ` · review ${date(item.next_review_at)}` : ""}</div>
                 {(item.resources || []).map((resource: any) => (
                   <a className="small" key={resource.url} href={resource.url} target="_blank" rel="noreferrer noopener">{resource.name} ↗</a>
                 ))}
