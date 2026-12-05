@@ -17,6 +17,7 @@ MISSION_TYPES = {
     "interview_prep",
     "outcome_learning",
     "source_repair",
+    "onboarding",
 }
 
 DEFAULT_PLANS: dict[str, list[str]] = {
@@ -69,6 +70,12 @@ DEFAULT_PLANS: dict[str, list[str]] = {
         "Test a safe config",
         "Propose the fix",
         "Apply after user confirmation",
+    ],
+    "onboarding": [
+        "Confirm the start date and the first-week schedule",
+        "Learn the product, team, and codebase in the first 30 days",
+        "Ship a small, visible improvement by day 60",
+        "Own a measurable outcome and gather feedback by day 90",
     ],
 }
 

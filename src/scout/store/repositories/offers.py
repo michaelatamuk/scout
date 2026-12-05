@@ -75,6 +75,7 @@ class OfferRepo(BaseRepo):
             "risk_score",
             "notes",
             "status",
+            "onboarding_mission_id",
         }
         values = {key: value for key, value in fields.items() if key in allowed}
         if values:

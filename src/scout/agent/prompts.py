@@ -64,6 +64,10 @@ the category and the compliant next step.""",
     "interview_prep": """Prepare for this interview using tools. Build questions from
 requirements and gaps, STAR stories from real facts, and research with sources.
 Mark missing results instead of inventing them. Do not send anything.""",
+    "negotiation": """Role-play the recruiter for this offer. Use offers action=negotiation
+for the draft and the levers. Push back once, then ask one question at a time. Give
+short, concrete feedback on each answer. Do not accept or promise anything for the
+user; the human decides and sends.""",
     "followup": """Review due follow-ups and stale applications. Use applications
 action=draft_followup to create a grounded draft, then email_send to queue it.
 email_send is an outbound tool and pauses for human approval. Record next actions.

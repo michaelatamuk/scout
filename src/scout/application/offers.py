@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..domain.clock import plus_days
 from ..domain.errors import NotFound, Validation
+from . import missions as mission_service
 from .context import Context
 
 
@@ -110,6 +112,78 @@ def compare(ctx: Context, offer_ids: list[str] | None = None) -> dict[str, Any]:
         "ranking": [item["id"] for item in scored],
         "best": best,
     }
+
+
+def accept(ctx: Context, offer_id: str, start_date: str = "") -> dict[str, Any]:
+    offer = get(ctx, offer_id)
+    existing = str(offer.get("onboarding_mission_id") or "")
+    if existing:
+        return mission_service.get(ctx, existing)
+    company = str(offer.get("company") or "the company")
+    title = str(offer.get("title") or "the role")
+    requirements: list[str] = []
+    job_id = str(offer.get("job_id") or "")
+    if job_id:
+        for item in ctx.jobs.list_requirements(job_id):
+            skill = str(item.get("skill") or "").replace("_", " ").strip()
+            if skill and skill not in requirements:
+                requirements.append(skill)
+    focus = ", ".join(requirements[:4]) or "the product and the team"
+    base = start_date or None
+    steps = [
+        {
+            "title": f"Confirm start date, schedule and first-week expectations for {title} at {company}",
+            "owner": "human",
+            "due_at": plus_days(base, 14),
+            "input": {"phase": "before_day_1", "requirements": requirements[:6]},
+        },
+        {
+            "title": f"Day 30: learn the product, the people and {focus}",
+            "owner": "human",
+            "due_at": plus_days(base, 30),
+            "input": {"phase": "day_30", "requirements": requirements[:6]},
+        },
+        {
+            "title": "Day 60: ship one small, visible improvement and ask for feedback",
+            "owner": "human",
+            "due_at": plus_days(base, 60),
+            "input": {"phase": "day_60"},
+        },
+        {
+            "title": "Day 90: own a measurable outcome and agree how success is measured",
+            "owner": "human",
+            "due_at": plus_days(base, 90),
+            "input": {"phase": "day_90", "requirements": requirements[:6]},
+        },
+    ]
+    mission = mission_service.create(
+        ctx,
+        type="onboarding",
+        title=f"First 90 days at {company}",
+        goal=(
+            f"Start the {title} role at {company} well: learn the context, ship something visible, "
+            "and agree on measurable success by day 90."
+        ),
+        success_criteria="A written 30/60/90 review with your manager and no open access or expectation gaps.",
+        priority=2,
+        constraints={"offer_id": offer_id, "company": company, "requirements": requirements[:6]},
+        created_by="user",
+    )
+    mission_service.set_plan(ctx, str(mission["id"]), steps)
+    ctx.offers.update(offer_id, {"status": "accepted", "onboarding_mission_id": str(mission["id"])})
+    application_id = str(offer.get("application_id") or "")
+    if application_id:
+        ctx.applications.add_event(
+            application_id,
+            "offer",
+            "offer",
+            "offer.accepted",
+            f"Offer accepted from {company}",
+            ctx.actor,
+            {"offer_id": offer_id, "mission_id": mission["id"]},
+        )
+    ctx.audit("offer.accepted", "offer", offer_id, f"Accepted offer from {company}")
+    return mission_service.get(ctx, str(mission["id"]))
 
 
 def negotiation(ctx: Context, offer_id: str) -> dict[str, str]:

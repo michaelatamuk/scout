@@ -734,6 +734,12 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             return _ok(offer_service.compare(app, list(kwargs.get("offer_ids") or [])))
         if action == "negotiation":
             return _ok(offer_service.negotiation(app, str(kwargs["offer_id"])))
+        if action == "accept":
+            return _ok(
+                offer_service.accept(
+                    app, str(kwargs["offer_id"]), start_date=str(kwargs.get("start_date") or "")
+                )
+            )
         return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown offers action: {action}"}}
 
     tools.append(
@@ -744,8 +750,9 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["list", "get", "create", "update", "compare", "negotiation"]},
+                    "action": {"type": "string", "enum": ["list", "get", "create", "update", "compare", "negotiation", "accept"]},
                     "offer_id": {"type": "string"},
+                    "start_date": {"type": "string"},
                     "offer_ids": {"type": "array", "items": {"type": "string"}},
                     "status": {"type": "string"},
                     "application_id": {"type": "string"},

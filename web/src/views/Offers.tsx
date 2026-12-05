@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Button, InlineError, Pill, SectionHead, Spinner } from "../components";
+import { navigate } from "../router";
 
 type Offer = {
   id: string;
@@ -18,6 +19,7 @@ type Offer = {
   pros?: string[];
   cons?: string[];
   status: string;
+  onboarding_mission_id?: string;
 };
 
 const EMPTY = {
@@ -63,6 +65,17 @@ export function OffersView() {
     mutationFn: (offerId: string) => api.get(`/api/offers/${offerId}/negotiation`),
     onSuccess: (data) => setNegotiation(data),
   });
+  const accept = useMutation({
+    mutationFn: (offerId: string) => api.post<{ id: string }>(`/api/offers/${offerId}/accept`, {}),
+    onSuccess: (mission) => {
+      queryClient.invalidateQueries();
+      navigate(`/missions/${mission.id}`);
+    },
+  });
+  const practice = useMutation({
+    mutationFn: (offerId: string) => api.post<{ id: string }>(`/api/offers/${offerId}/practice`),
+    onSuccess: (run) => navigate(`/agent/${run.id}`),
+  });
 
   if (offers.isLoading) return <Spinner label="Loading offers" />;
   const items = compare.data?.offers || offers.data?.items || [];
@@ -97,7 +110,7 @@ export function OffersView() {
               <div className="field"><label>Risk (1-5)</label><input type="number" min={1} max={5} value={form.risk_score} onChange={(e) => setForm({ ...form, risk_score: e.target.value })} /></div>
             </div>
             <div className="actions" style={{ marginTop: 10 }}><Button variant="primary" onClick={() => add.mutate()} disabled={!form.company || add.isPending}>{add.isPending ? "Saving…" : "Add offer"}</Button></div>
-            <InlineError error={add.error || offers.error || compare.error} />
+            <InlineError error={add.error || offers.error || compare.error || accept.error || practice.error} />
           </section>
 
           <section>
@@ -119,6 +132,16 @@ export function OffersView() {
                     </div>
                     <div className="actions" style={{ marginTop: 10 }}>
                       <Button variant="ghost" onClick={() => negotiate.mutate(offer.id)}>Negotiation draft</Button>
+                      <Button variant="ghost" onClick={() => practice.mutate(offer.id)} disabled={practice.isPending}>
+                        {practice.isPending ? "Starting…" : "Practice negotiation"}
+                      </Button>
+                      {offer.onboarding_mission_id ? (
+                        <a className="btn btn-quiet" href={`#/missions/${offer.onboarding_mission_id}`}>Open 30/60/90 plan</a>
+                      ) : (
+                        <Button variant="quiet" onClick={() => accept.mutate(offer.id)} disabled={accept.isPending}>
+                          {accept.isPending ? "Planning…" : "Accept & plan 90 days"}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

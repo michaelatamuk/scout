@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from scout.agent.service import AgentService
 from scout.application import offers
 
 
@@ -40,3 +41,24 @@ def test_offer_comparison_and_negotiation(demo_ctx) -> None:
     assert draft["subject"]
     assert "base salary" in draft["body"]
     assert draft["target_base"]
+
+    mission = offers.accept(demo_ctx, high["id"])
+    assert mission["type"] == "onboarding"
+    assert mission["status"] == "active"
+    assert len(mission["steps"]) == 4
+    assert mission["steps"][-1]["due_at"]
+    accepted = offers.get(demo_ctx, high["id"])
+    assert accepted["status"] == "accepted"
+    assert accepted["onboarding_mission_id"] == mission["id"]
+    again = offers.accept(demo_ctx, high["id"])
+    assert again["id"] == mission["id"]
+
+
+def test_negotiation_practice_starts_a_run(demo_ctx, monkeypatch) -> None:
+    offer = offers.create(demo_ctx, {"company": "Acme", "title": "Backend", "base_salary": 30000})
+    service = AgentService(demo_ctx)
+    started: dict[str, str] = {}
+    monkeypatch.setattr(service, "start", lambda run_id: started.setdefault("id", run_id))
+    run = service.negotiation_practice(offer["id"])
+    assert run["kind"] == "negotiation"
+    assert started["id"] == run["id"]

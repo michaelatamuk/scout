@@ -600,6 +600,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def offer_negotiation(offer_id: str) -> dict[str, str]:
         return offer_service.negotiation(ctx, offer_id)
 
+    @app.post("/api/offers/{offer_id}/accept")
+    def accept_offer(offer_id: str, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        return offer_service.accept(ctx, offer_id, start_date=str(body.get("start_date") or ""))
+
+    @app.post("/api/offers/{offer_id}/practice")
+    def practice_negotiation(offer_id: str) -> dict[str, Any]:
+        return agents.negotiation_practice(offer_id)
+
     @app.get("/api/applications")
     def applications(state: str = "", q: str = "") -> dict[str, Any]:
         return {"items": application_service.list_applications(ctx, state=state, q=q)}

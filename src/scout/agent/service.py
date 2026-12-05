@@ -41,7 +41,16 @@ class AgentService:
         trigger: str = "web",
         session_id: str | None = None,
     ) -> dict[str, Any]:
-        if kind not in {"chat", "daily_brief", "mission_step", "scan_triage", "interview_prep", "followup", "source_repair"}:
+        if kind not in {
+            "chat",
+            "daily_brief",
+            "mission_step",
+            "scan_triage",
+            "interview_prep",
+            "followup",
+            "source_repair",
+            "negotiation",
+        }:
             raise Validation(f"Unknown agent run kind: {kind}")
         if mission_id and self.app.missions.get(mission_id) is None:
             raise NotFound("Mission")
@@ -131,6 +140,20 @@ class AgentService:
             "feedback, and ask the next question. Do not invent experience or facts."
         )
         run = self.create_run(kind="interview_prep", goal=goal, session_id=f"interview-{interview_id}")
+        self.start(str(run["id"]))
+        return run
+
+    def negotiation_practice(self, offer_id: str) -> dict[str, Any]:
+        offer = self.app.offers.get(offer_id)
+        if offer is None:
+            raise NotFound("Offer")
+        goal = (
+            f"Run a mock negotiation for offer {offer_id} at {offer.get('company') or 'the company'}. "
+            "Use offers action=negotiation to load the draft, then play the recruiter. Start with their "
+            "counter-argument, ask me one question at a time, and give short feedback on my answers. "
+            "Stay realistic and do not promise anything on my behalf."
+        )
+        run = self.create_run(kind="negotiation", goal=goal, session_id=f"offer-{offer_id}")
         self.start(str(run["id"]))
         return run
 
