@@ -91,7 +91,8 @@ What is proven:
   discussion, job context) with citations; no invented company facts.
 - Offer tracking with a deterministic package comparison (compensation, growth,
   commute, remote flexibility, risk), ranked shortlist and negotiation drafts
-  with levers; accepting an offer creates a 30/60/90 onboarding mission.
+  with levers, decision deadlines and decline; accepting an offer creates a
+  30/60/90 onboarding mission.
   Negotiation practice runs with the agent; Scout never sends without approval.
 - An application package with copyable answers for salary, authorization,
   notice, relocation and profile links; mock interview practice through the

@@ -724,12 +724,17 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     "growth_score",
                     "risk_score",
                     "notes",
+                    "decision_by",
                 )
                 if key in kwargs and kwargs[key] is not None
             }
             return _ok(offer_service.create(app, fields))
         if action == "update":
-            fields = {key: kwargs[key] for key in ("base_salary", "bonus", "equity_value", "status", "notes") if key in kwargs}
+            fields = {
+                key: kwargs[key]
+                for key in ("base_salary", "bonus", "equity_value", "status", "notes", "decision_by")
+                if key in kwargs
+            }
             return _ok(offer_service.update(app, str(kwargs["offer_id"]), fields))
         if action == "compare":
             return _ok(offer_service.compare(app, list(kwargs.get("offer_ids") or [])))
@@ -772,6 +777,7 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     "growth_score": {"type": "integer", "minimum": 1, "maximum": 5},
                     "risk_score": {"type": "integer", "minimum": 1, "maximum": 5},
                     "notes": {"type": "string"},
+                    "decision_by": {"type": "string"},
                 },
                 "required": ["action"],
             },

@@ -32,8 +32,10 @@ def test_offer_comparison_and_negotiation(demo_ctx) -> None:
             "growth_score": 5,
             "risk_score": 2,
             "commute_minutes": 20,
+            "decision_by": "2026-12-20",
         },
     )
+    assert high["decision_by"] == "2026-12-20"
     result = offers.compare(demo_ctx)
     assert result["ranking"][0] == high["id"]
     assert result["best"]["company"] == "High Co"

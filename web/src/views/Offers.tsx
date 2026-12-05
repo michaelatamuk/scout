@@ -19,6 +19,7 @@ type Offer = {
   pros?: string[];
   cons?: string[];
   status: string;
+  decision_by?: string;
   onboarding_mission_id?: string;
 };
 
@@ -36,6 +37,7 @@ const EMPTY = {
   commute_minutes: "",
   growth_score: 3,
   risk_score: 3,
+  decision_by: "",
   notes: "",
 };
 
@@ -76,6 +78,10 @@ export function OffersView() {
     mutationFn: (offerId: string) => api.post<{ id: string }>(`/api/offers/${offerId}/practice`),
     onSuccess: (run) => navigate(`/agent/${run.id}`),
   });
+  const decline = useMutation({
+    mutationFn: (offerId: string) => api.patch(`/api/offers/${offerId}`, { status: "declined" }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
 
   if (offers.isLoading) return <Spinner label="Loading offers" />;
   const items = compare.data?.offers || offers.data?.items || [];
@@ -108,9 +114,10 @@ export function OffersView() {
               <div className="field"><label>Commute (min)</label><input type="number" value={form.commute_minutes} onChange={(e) => setForm({ ...form, commute_minutes: e.target.value })} /></div>
               <div className="field"><label>Growth (1-5)</label><input type="number" min={1} max={5} value={form.growth_score} onChange={(e) => setForm({ ...form, growth_score: e.target.value })} /></div>
               <div className="field"><label>Risk (1-5)</label><input type="number" min={1} max={5} value={form.risk_score} onChange={(e) => setForm({ ...form, risk_score: e.target.value })} /></div>
+              <div className="field"><label>Decide by</label><input type="date" value={form.decision_by} onChange={(e) => setForm({ ...form, decision_by: e.target.value })} /></div>
             </div>
             <div className="actions" style={{ marginTop: 10 }}><Button variant="primary" onClick={() => add.mutate()} disabled={!form.company || add.isPending}>{add.isPending ? "Saving…" : "Add offer"}</Button></div>
-            <InlineError error={add.error || offers.error || compare.error || accept.error || practice.error} />
+            <InlineError error={add.error || offers.error || compare.error || accept.error || practice.error || decline.error} />
           </section>
 
           <section>
@@ -122,7 +129,7 @@ export function OffersView() {
                     <div className="between">
                       <div>
                         <div className="row wrap"><Pill tone={offer.rank === 1 ? "good" : ""}>#{offer.rank || "-"}</Pill><strong>{offer.company}</strong><span className="small muted">{offer.title}</span></div>
-                        <div className="small muted">{offer.location} · {offer.currency} {Number(offer.base_salary).toLocaleString()} / {offer.status}</div>
+                        <div className="small muted">{offer.location} · {offer.currency} {Number(offer.base_salary).toLocaleString()} / {offer.status}{offer.decision_by ? ` · decide by ${offer.decision_by}` : ""}</div>
                       </div>
                       <div className="right"><strong>{offer.score ?? 0}/100</strong><div className="small muted">annual {Number(offer.annual_value || 0).toLocaleString()}</div></div>
                     </div>
@@ -142,6 +149,7 @@ export function OffersView() {
                           {accept.isPending ? "Planning…" : "Accept & plan 90 days"}
                         </Button>
                       )}
+                      <Button variant="quiet" onClick={() => decline.mutate(offer.id)} disabled={decline.isPending}>Decline</Button>
                     </div>
                   </div>
                 ))}

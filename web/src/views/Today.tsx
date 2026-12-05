@@ -194,7 +194,7 @@ export function TodayView({ today, loading, error }: { today?: Today; loading: b
                     <Icon name="star" size={16} />
                     <div className="grow">
                       <div className="job-title">{offer.company} {offer.rank === 1 ? "· best package" : ""}</div>
-                      <div className="job-meta">{offer.title} · {offer.currency} {Number(offer.base_salary).toLocaleString()} / {offer.period} · score {offer.score}</div>
+                      <div className="job-meta">{offer.title} · {offer.currency} {Number(offer.base_salary).toLocaleString()} / {offer.period} · score {offer.score}{offer.decision_by ? ` · decide by ${offer.decision_by}` : ""}</div>
                     </div>
                     <Icon name="chevron" size={14} />
                   </a>
