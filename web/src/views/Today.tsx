@@ -15,6 +15,10 @@ export function TodayView({ today, loading, error }: { today?: Today; loading: b
     mutationFn: (id: string) => api.post(`/api/approvals/${id}/execute`, { confirm: true }),
     onSuccess: () => queryClient.invalidateQueries(),
   });
+  const weeklyReview = useMutation({
+    mutationFn: () => api.post<any>("/api/review", {}),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
 
   if (loading) return <Spinner label="Reading today's plan" />;
   if (error) return <Empty title="Scout is not reachable">Start the local server with <code>scout serve</code>. {String(error)}</Empty>;
@@ -106,6 +110,35 @@ export function TodayView({ today, loading, error }: { today?: Today; loading: b
         </div>
 
         <aside className="stack">
+          <section>
+            <SectionHead
+              eyebrow="Weekly review"
+              title={today.weekly?.week_start ? `Week of ${today.weekly.week_start}` : "This week"}
+              aside={<Button variant="quiet" onClick={() => weeklyReview.mutate()} disabled={weeklyReview.isPending}>{weeklyReview.isPending ? "Building…" : today.weekly?.priorities?.length ? "Refresh" : "Build"}</Button>}
+            />
+            <div className="card soft">
+              {(today.weekly?.priorities || []).length === 0 ? (
+                <p className="small muted" style={{ margin: 0 }}>Build a short review of the pipeline and this week's priorities.</p>
+              ) : (
+                <div className="stack" style={{ gap: 8 }}>
+                  {(today.weekly.priorities || []).slice(0, 4).map((item: any) => (
+                    <a key={item.title} href={href(item.href || "/")} className="small" style={{ textDecoration: "none" }}>
+                      <strong>{item.title}</strong>
+                      <div className="muted">{item.detail}</div>
+                    </a>
+                  ))}
+                </div>
+              )}
+              {today.weekly?.summary && (
+                <details style={{ marginTop: 8 }}>
+                  <summary className="small muted">Full review</summary>
+                  <Markdown text={today.weekly.summary} />
+                </details>
+              )}
+            </div>
+            {weeklyReview.error && <div className="inline-error"><Icon name="alert" size={14} />{errorMessage(weeklyReview.error)}</div>}
+          </section>
+
           <section>
             <SectionHead eyebrow="Needs you" title="Decisions" />
             {today.approvals.length === 0 ? (

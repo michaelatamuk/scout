@@ -196,6 +196,7 @@ export type Today = {
   interviews: Interview[];
   study_next?: any[];
   offers?: any[];
+  weekly?: any;
   sources: any[];
   coverage: { items: any[]; agentic: number; total: number; percent: number };
   worker?: any;

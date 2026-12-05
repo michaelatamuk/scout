@@ -35,6 +35,7 @@ from ...application import offers as offer_service
 from ...application import onboarding as onboarding_service
 from ...application import profile as profile_service
 from ...application import research as research_service
+from ...application import review as review_service
 from ...application import sources as source_service
 from ...application.context import open_context
 from ...config import Settings, load_settings
@@ -800,6 +801,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/ops/runs")
     def runs(limit: int = 50, kind: str = "") -> dict[str, Any]:
         return {"items": ctx.ops.list_runs(limit=limit, kind=kind)}
+
+    @app.get("/api/review")
+    def weekly_review() -> dict[str, Any]:
+        return review_service.current(ctx)
+
+    @app.post("/api/review")
+    def build_weekly_review() -> dict[str, Any]:
+        return review_service.build(ctx)
 
     @app.get("/api/ops/export")
     def export_data() -> JSONResponse:

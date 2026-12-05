@@ -32,6 +32,12 @@ def plus_days(value: str | None, days: int) -> str:
     return (base + timedelta(days=days)).replace(microsecond=0).isoformat()
 
 
+def week_key(value: str | None = None) -> str:
+    base = parse_time(value) or datetime.now(UTC)
+    monday = base - timedelta(days=base.weekday())
+    return monday.date().isoformat()
+
+
 def is_due(due_at: str | None, now: str | None = None) -> bool:
     target = parse_time(due_at)
     if target is None:

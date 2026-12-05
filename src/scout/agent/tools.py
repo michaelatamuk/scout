@@ -18,6 +18,7 @@ from ..application import learning, matching, tailoring
 from ..application import missions as mission_service
 from ..application import offers as offer_service
 from ..application import research as research_service
+from ..application import review as review_service
 from ..application import sources as source_service
 from ..domain.clock import utc_now
 from ..domain.errors import ScoutError
@@ -875,6 +876,28 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 "required": ["action", "interview_id"],
             },
             interview_debrief,
+        )
+    )
+
+    def weekly_review(**kwargs: Any) -> dict[str, Any]:
+        action = str(kwargs.get("action") or "build")
+        if action == "get":
+            return _ok(review_service.current(app))
+        return _ok(review_service.build(app))
+
+    tools.append(
+        _make(
+            run,
+            "weekly_review",
+            "Build or read this week's career review: pipeline counts, due follow-ups, interviews, study topics, offers and priorities.",
+            {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["build", "get"]},
+                },
+                "required": ["action"],
+            },
+            weekly_review,
         )
     )
 

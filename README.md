@@ -102,10 +102,12 @@ What is proven:
   with a non-agent actor check.
 - Optional HTTP Basic Auth on every route, a magic-link cookie, and a
   `serve-cloud.ps1` script for a Cloudflare quick tunnel.
+- A weekly review built from local records: pipeline counts, due follow-ups,
+  interviews, study topics, offers and the week's priorities.
 - A complete JSON export (including offers, study topics, debriefs and email),
   consistent SQLite backup, restore, and full local data deletion via
   `scout delete --yes`.
-- 63 automated tests across domain, adapters, API, tools, missions, worker, and
+- 64 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native
