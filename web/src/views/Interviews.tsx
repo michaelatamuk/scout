@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Button, Empty, Icon, InlineError, Markdown, Pill, SectionHead, Spinner, StatePill } from "../components";
 import { time } from "../format";
-import { href } from "../router";
+import { href, navigate } from "../router";
 import type { Interview } from "../types";
 
 export function InterviewsView() {
@@ -48,6 +48,10 @@ export function InterviewView({ id }: { id: string }) {
     mutationFn: () => api.post(`/api/interviews/${id}/prepare`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["interview", id] }),
   });
+  const practice = useMutation({
+    mutationFn: () => api.post<{ id: string }>(`/api/interviews/${id}/practice`),
+    onSuccess: (run) => navigate(`/agent/${run.id}`),
+  });
   if (interview.isLoading) return <Spinner label="Reading interview" />;
   if (interview.error || !interview.data) return <Empty title="Interview not found"><a href={href("/interviews")}>Back</a></Empty>;
   const i = interview.data;
@@ -63,10 +67,10 @@ export function InterviewView({ id }: { id: string }) {
         </div>
         <div className="actions">
           <Button variant="primary" onClick={() => prepare.mutate()} disabled={prepare.isPending}>{prepare.isPending ? "Preparing…" : "Prepare with Scout"}</Button>
-          <Button variant="ghost" href="/agent"><Icon name="mic" size={16} /> Practice</Button>
+          <Button variant="ghost" onClick={() => practice.mutate()} disabled={practice.isPending}><Icon name="mic" size={16} /> {practice.isPending ? "Starting…" : "Practice"}</Button>
         </div>
       </div>
-      <InlineError error={prepare.error} />
+      <InlineError error={prepare.error || practice.error} />
       <div className="grid sidebar">
         <div className="stack">
           <section className="card">

@@ -577,6 +577,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def get_app(application_id: str) -> dict[str, Any]:
         return application_service.get(ctx, application_id)
 
+    @app.get("/api/applications/{application_id}/package")
+    def application_package(application_id: str) -> dict[str, Any]:
+        return application_service.package(ctx, application_id)
+
     @app.post("/api/applications/{application_id}/transition")
     def transition_app(application_id: str, body: Transition) -> dict[str, Any]:
         return application_service.transition(
@@ -626,6 +630,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return interview_service.prepare(
             ctx, interview_id, use_model=bool(body.get("use_model", True))
         )
+
+    @app.post("/api/interviews/{interview_id}/practice")
+    def practice_interview(interview_id: str) -> dict[str, Any]:
+        return agents.interview_practice(interview_id)
 
     @app.get("/api/generated-documents")
     def documents(job_id: str = "", application_id: str = "", kind: str = "", status: str = "") -> dict[str, Any]:

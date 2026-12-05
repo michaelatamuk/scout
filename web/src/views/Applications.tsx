@@ -111,6 +111,7 @@ export function ApplicationView({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [due, setDue] = useState("");
   const app = useQuery<Application>({ queryKey: ["application", id], queryFn: () => api.get(`/api/applications/${id}`) });
+  const pack = useQuery<any>({ queryKey: ["application-package", id], queryFn: () => api.get(`/api/applications/${id}/package`) });
   const transition = useMutation({
     mutationFn: () => api.post(`/api/applications/${id}/transition`, { state: target, note }),
     onSuccess: () => { setNote(""); queryClient.invalidateQueries(); },
@@ -150,6 +151,31 @@ export function ApplicationView({ id }: { id: string }) {
               <span className="small muted">Applied requires exported documents + an executed approval.</span>
             </div>
             <InlineError error={transition.error} />
+          </section>
+
+          <section className="card">
+            <SectionHead
+              eyebrow="Application package"
+              title="Ready to submit"
+              aside={<Button variant="quiet" onClick={() => {
+                const lines = (pack.data?.answers || []).map((item: any) => `${item.question}\n${item.answer}`);
+                navigator.clipboard?.writeText(lines.join("\n\n"));
+              }}>Copy answers</Button>}
+            />
+            {pack.isLoading ? <Spinner label="Preparing package" /> : (
+              <div className="stack">
+                {(pack.data?.answers || []).map((item: any) => (
+                  <div key={item.question} style={{ padding: "8px 0", borderBottom: "1px dashed var(--line)" }}>
+                    <div className="between"><strong className="small">{item.question}</strong><button className="pill plain" onClick={() => navigator.clipboard?.writeText(item.answer)}>copy</button></div>
+                    <div className="small muted">{item.answer}</div>
+                    <div className="small faint">{item.source}</div>
+                  </div>
+                ))}
+                <div className="small muted">{(pack.data?.checklist || []).join(" · ")}</div>
+                <div className="small muted">{(pack.data?.documents || []).length} document version(s) available.</div>
+              </div>
+            )}
+            <InlineError error={pack.error} />
           </section>
 
           <section className="card">

@@ -121,6 +121,19 @@ class AgentService:
         self.start(str(run["id"]))
         return run
 
+    def interview_practice(self, interview_id: str) -> dict[str, Any]:
+        interview = self.app.interviews.get(interview_id)
+        if interview is None:
+            raise NotFound("Interview")
+        goal = (
+            f"Run a mock interview for interview {interview_id}. Use interviews_prepare to load the "
+            "questions and stories, then ask me one question at a time. Wait for my answer, give concise "
+            "feedback, and ask the next question. Do not invent experience or facts."
+        )
+        run = self.create_run(kind="interview_prep", goal=goal, session_id=f"interview-{interview_id}")
+        self.start(str(run["id"]))
+        return run
+
     def followup_review(self) -> dict[str, Any]:
         run = self.create_run(
             kind="followup",

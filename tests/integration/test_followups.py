@@ -6,6 +6,15 @@ from scout.application import applications, email, interviews, learning, matchin
 from scout.worker.runtime import WorkerRuntime
 
 
+def test_application_package_has_answers_and_checklist(demo_ctx) -> None:
+    application = demo_ctx.applications.list_applications()[0]
+    result = applications.package(demo_ctx, application["id"])
+    assert result["job"]["title"]
+    assert result["answers"]
+    assert result["checklist"]
+    assert any("salary" in item["question"].lower() for item in result["answers"])
+
+
 def test_draft_followup_stores_grounded_draft(demo_ctx) -> None:
     application = demo_ctx.applications.list_applications()[0]
     result = applications.draft_followup(demo_ctx, application["id"])

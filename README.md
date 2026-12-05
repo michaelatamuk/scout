@@ -84,13 +84,16 @@ What is proven:
   and stops at the human approval/submit step.
 - Model-written CV, cover letters and interview questions with claim validation
   and a deterministic fallback.
+- An application package with copyable answers for salary, authorization,
+  notice, relocation and profile links; mock interview practice through the
+  agent.
 - Follow-up drafts, an approval-gated local email outbox (optional SMTP), a local
   `.eml` inbox with optional IMAP sync, match feedback, a learning summary, a
   daily token budget, and hash-bound Markdown, HTML and PDF export approvals
   with a non-agent actor check.
-- Optional HTTP Basic Auth on every route and a `serve-cloud.ps1` script for a
-  Cloudflare quick tunnel.
-- 52 automated tests across domain, adapters, API, tools, missions, worker, and
+- Optional HTTP Basic Auth on every route, a magic-link cookie, and a
+  `serve-cloud.ps1` script for a Cloudflare quick tunnel.
+- 53 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native
