@@ -78,8 +78,10 @@ def test_onboarding_status_import_and_complete(settings, ctx) -> None:
     assert after["facts"] >= 4
 
 
-def test_onboarding_skip_marks_complete(settings, ctx) -> None:
+def test_onboarding_skip_does_not_unlock_an_empty_profile(settings, ctx) -> None:
     client = TestClient(create_app(settings), base_url="http://testserver")
     response = client.post("/api/onboarding/skip", headers={"X-Scout-Client": "web"})
     assert response.status_code == 200
-    assert client.get("/api/onboarding").json()["needed"] is False
+    assert response.json()["mission"]["id"].startswith("mission_")
+    # A skipped onboarding with no name and no facts must keep the guide visible.
+    assert client.get("/api/onboarding").json()["needed"] is True

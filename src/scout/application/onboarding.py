@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..domain.clock import day_key
 from . import missions as mission_service
 from . import profile as profile_service
 from .context import Context
@@ -17,7 +18,9 @@ def status(ctx: Context) -> dict[str, Any]:
     facts = ctx.profile.list_facts()
     missions = ctx.missions.list_missions(limit=10)
     completed_at = str(profile.get("onboarding_completed_at") or "")
-    needed = not completed_at and not facts and not missions
+    # A skipped onboarding that left the profile blank must not unlock an empty
+    # cockpit. Keep the gate until there is at least a name or one fact.
+    needed = not facts and not str(profile.get("full_name") or "").strip()
     target_roles = preferences.get("target_roles") or []
     if not facts:
         next_step = "import"
@@ -42,6 +45,7 @@ def status(ctx: Context) -> dict[str, Any]:
 
 
 def complete(ctx: Context, payload: dict[str, Any]) -> dict[str, Any]:
+    had_no_facts = not ctx.profile.list_facts()
     identity = payload.get("identity") or {}
     preferences = payload.get("preferences") or {}
     constraints = payload.get("constraints") or {}
@@ -78,6 +82,8 @@ def complete(ctx: Context, payload: dict[str, Any]) -> dict[str, Any]:
         mission = mission_service.get(ctx, str(mission["id"]))
 
     ctx.profile.mark_onboarding_complete()
+    if had_no_facts:
+        ctx.ops.delete_brief(day_key())
     ctx.audit("onboarding.completed", "profile", "profile_me", "Completed first-run onboarding")
     return {
         "facts": facts,

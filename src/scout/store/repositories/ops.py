@@ -150,6 +150,9 @@ class OpsRepo(BaseRepo):
             self.db.query_one("SELECT * FROM daily_briefs ORDER BY brief_date DESC LIMIT 1"), "data"
         )
 
+    def delete_brief(self, brief_date: str) -> None:
+        self.db.execute("DELETE FROM daily_briefs WHERE brief_date = ?", (brief_date,))
+
     def create_run(self, kind: str, scheduled_for: str, catch_up: bool = False) -> str:
         run_id = new_id("jobrun")
         self.db.execute(

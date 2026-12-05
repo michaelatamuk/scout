@@ -118,26 +118,6 @@ export function OnboardingView({ status }: { status: OnboardingStatus }) {
     }
   };
 
-  const skip = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/onboarding/skip", {
-        method: "POST",
-        headers: { "X-Scout-Client": "web" },
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.error?.message || "Could not skip onboarding");
-      await queryClient.invalidateQueries();
-      if (data.mission?.id) navigate(`/missions/${data.mission.id}`);
-      else navigate("/");
-    } catch (cause) {
-      setError(cause);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const toggle = (index: number) => {
     setSelected((current) => current.map((value, at) => (at === index ? !value : value)));
   };
@@ -221,7 +201,6 @@ export function OnboardingView({ status }: { status: OnboardingStatus }) {
               <Button variant="primary" onClick={upload} disabled={busy || (!file && text.trim().length < 20)}>
                 {busy ? "Reading…" : "Read my profile"}
               </Button>
-              <Button variant="quiet" onClick={skip} disabled={busy}>Skip for now</Button>
             </div>
             <p className="small faint" style={{ marginTop: 10 }}>
               Scout never logs into LinkedIn. It reads only the file you choose.
