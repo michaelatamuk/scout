@@ -78,6 +78,28 @@ def test_interview_study_plan_and_progress(demo_ctx) -> None:
     assert updated["next_review_at"]
 
 
+def test_interview_prepare_builds_study_plan(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    interview = interviews.create(demo_ctx, job_id=items[0]["id"], stage="screen")
+    result = interviews.prepare(demo_ctx, interview["id"])
+    assert result["study"]
+    assert result["questions"]
+
+
+def test_interview_debrief_schedules_thank_you(demo_ctx) -> None:
+    items, _total = demo_ctx.jobs.list_jobs()
+    application = applications.create(demo_ctx, items[0]["id"])
+    interview = interviews.create(
+        demo_ctx,
+        application_id=application["id"],
+        job_id=items[0]["id"],
+        stage="onsite",
+    )
+    interviews.debrief(demo_ctx, interview["id"], went_well="Good conversation")
+    followups = demo_ctx.applications.followups(application["id"])
+    assert any(item["kind"] == "thank_you" for item in followups)
+
+
 def test_interview_debrief_and_thank_you(demo_ctx) -> None:
     items, _total = demo_ctx.jobs.list_jobs()
     interview = interviews.create(demo_ctx, job_id=items[0]["id"], stage="technical")

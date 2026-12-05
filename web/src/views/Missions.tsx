@@ -12,6 +12,7 @@ const TYPES = [
   ["market_scan", "Market scan", "Find and triage roles from configured sources."],
   ["positioning", "Positioning", "Build or update the profile, CV base, and target strategy."],
   ["interview_prep", "Interview prep", "Prepare questions, STAR stories, and research."],
+  ["onboarding", "Onboarding", "Plan the first 30/60/90 days in a new role."],
   ["follow_up", "Follow-up", "Nudge applications and record outcomes."],
   ["source_repair", "Source repair", "Diagnose and fix source coverage."],
   ["outcome_learning", "Outcome learning", "Turn results into a better strategy."],

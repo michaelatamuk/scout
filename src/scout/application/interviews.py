@@ -218,6 +218,8 @@ def prepare(ctx: Context, interview_id: str, *, use_model: bool = False) -> dict
     if not ctx.interviews.stories(interview_id):
         for story in stories:
             ctx.interviews.add_story(interview_id, story)
+    if not ctx.interviews.study_topics(interview_id):
+        build_study_plan(ctx, interview_id)
     ctx.audit(
         "interview.prepared",
         "interview",
@@ -408,6 +410,18 @@ def debrief(
             ctx.actor,
             {"interview_id": interview_id},
         )
+        pending = [
+            item
+            for item in ctx.applications.followups(application_id)
+            if item.get("kind") == "thank_you" and item.get("status") == "pending"
+        ]
+        if not pending:
+            ctx.applications.add_followup(
+                application_id,
+                plus_days(None, 1),
+                "thank_you",
+                "Send a thank-you note after the interview",
+            )
     ctx.audit("interview.debrief", "interview", interview_id, "Saved interview debrief")
     return get(ctx, interview_id)
 

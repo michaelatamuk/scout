@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from scout.agent.service import AgentService
 from scout.application import offers
+from scout.application.export import export_payload
 
 
 def test_offer_comparison_and_negotiation(demo_ctx) -> None:
@@ -52,6 +53,8 @@ def test_offer_comparison_and_negotiation(demo_ctx) -> None:
     assert accepted["onboarding_mission_id"] == mission["id"]
     again = offers.accept(demo_ctx, high["id"])
     assert again["id"] == mission["id"]
+    payload = export_payload(demo_ctx)
+    assert any(item["id"] == high["id"] for item in payload["offers"])
 
 
 def test_negotiation_practice_starts_a_run(demo_ctx, monkeypatch) -> None:
