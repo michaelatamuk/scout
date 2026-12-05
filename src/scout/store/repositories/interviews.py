@@ -167,6 +167,35 @@ class InterviewRepo(BaseRepo):
                 ),
             )
 
+    def add_study_topic(self, interview_id: str, topic: dict[str, Any]) -> dict[str, Any]:
+        row = self.db.query_one(
+            "SELECT COALESCE(MAX(seq), -1) AS last FROM interview_study_topics WHERE interview_id = ?",
+            (interview_id,),
+        ) or {}
+        topic_id = new_id("study")
+        now = utc_now()
+        self.db.execute(
+            "INSERT INTO interview_study_topics(id, interview_id, seq, title, why, status, confidence, "
+            "resources_json, practice, note, next_review_at, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                topic_id,
+                interview_id,
+                int(row.get("last") or 0) + 1,
+                topic.get("title", ""),
+                topic.get("why", ""),
+                topic.get("status", "todo"),
+                int(topic.get("confidence", 0)),
+                json.dumps(topic.get("resources", []), ensure_ascii=False),
+                topic.get("practice", ""),
+                topic.get("note", ""),
+                topic.get("next_review_at", ""),
+                now,
+                now,
+            ),
+        )
+        return self.get_study_topic(topic_id) or {}
+
     def get_study_topic(self, topic_id: str) -> dict[str, Any] | None:
         row = self.db.query_one("SELECT * FROM interview_study_topics WHERE id = ?", (topic_id,))
         return self.decode(row, "resources") if row else None

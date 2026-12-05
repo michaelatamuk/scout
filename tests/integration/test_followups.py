@@ -121,6 +121,7 @@ def test_interview_debrief_and_thank_you(demo_ctx) -> None:
     )
     assert result["status"] == "completed"
     assert result["debriefs"]
+    assert any("query" in item["title"].lower() for item in result["study"])
     draft = interviews.thank_you_draft(demo_ctx, interview["id"])
     assert draft["subject"].startswith("Thank you")
     assert draft["body"].startswith("Hi")

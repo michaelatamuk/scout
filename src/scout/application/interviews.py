@@ -432,6 +432,31 @@ def debrief(
         questions=questions,
         next_step=next_step.strip(),
     )
+    existing_titles = {
+        str(item.get("title") or "").strip().lower()
+        for item in ctx.interviews.study_topics(interview_id)
+    }
+    added = 0
+    for question in questions[:3]:
+        title = truncate(question, 160)
+        if title.strip().lower() in existing_titles:
+            continue
+        ctx.interviews.add_study_topic(
+            interview_id,
+            {
+                "title": title,
+                "why": "Asked in your interview; review it before the next round.",
+                "status": "weak",
+                "confidence": 20,
+                "practice": (
+                    "Write a 5-line answer grounded in your real facts. If you have no example, "
+                    "say so and describe what you would build to learn it."
+                ),
+                "next_review_at": plus_days(None, 1),
+            },
+        )
+        existing_titles.add(title.strip().lower())
+        added += 1
     previous_notes = str(interview.get("notes") or "")
     note = "\n".join(
         part
@@ -467,7 +492,12 @@ def debrief(
                 "thank_you",
                 "Send a thank-you note after the interview",
             )
-    ctx.audit("interview.debrief", "interview", interview_id, "Saved interview debrief")
+    ctx.audit(
+        "interview.debrief",
+        "interview",
+        interview_id,
+        f"Saved interview debrief; added {added} study topic(s)",
+    )
     return get(ctx, interview_id)
 
 

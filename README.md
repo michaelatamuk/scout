@@ -87,7 +87,8 @@ What is proven:
 - Interview study plans: topics from requirements and gaps, official docs,
   practice tasks, confidence tracking, spaced review with a repeat history,
   a guided study session, mock practice, calendar
-  export, a daily "study next" card, post-interview debriefs and thank-you drafts.
+  export, a daily "study next" card, post-interview debriefs that feed new weak
+  topics back into the plan, and thank-you drafts.
 - Company research briefs from public APIs (Wikipedia summary, public
   discussion, job context) with citations; no invented company facts.
 - Offer tracking with a deterministic package comparison (compensation, growth,
