@@ -89,6 +89,9 @@ What is proven:
   export, a daily "study next" card, post-interview debriefs and thank-you drafts.
 - Company research briefs from public APIs (Wikipedia summary, public
   discussion, job context) with citations; no invented company facts.
+- Offer tracking with a deterministic package comparison (compensation, growth,
+  commute, remote flexibility, risk), ranked shortlist and negotiation drafts
+  with levers; Scout never sends anything without approval.
 - An application package with copyable answers for salary, authorization,
   notice, relocation and profile links; mock interview practice through the
   agent.
@@ -99,7 +102,7 @@ What is proven:
 - Optional HTTP Basic Auth on every route, a magic-link cookie, and a
   `serve-cloud.ps1` script for a Cloudflare quick tunnel.
 - Full local data deletion via `scout delete --yes`.
-- 59 automated tests across domain, adapters, API, tools, missions, worker, and
+- 60 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native

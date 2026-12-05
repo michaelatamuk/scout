@@ -22,6 +22,7 @@ from ..store.repositories import (
     JobRepo,
     MatchRepo,
     MissionRepo,
+    OfferRepo,
     OpsRepo,
     ProfileRepo,
 )
@@ -39,6 +40,7 @@ class Context:
     missions: MissionRepo
     documents: DocumentRepo
     applications: ApplicationRepo
+    offers: OfferRepo
     approvals: ApprovalRepo
     interviews: InterviewRepo
     ops: OpsRepo
@@ -129,6 +131,7 @@ def open_context(
         missions=MissionRepo(db),
         documents=DocumentRepo(db),
         applications=ApplicationRepo(db),
+        offers=OfferRepo(db),
         approvals=ApprovalRepo(db),
         interviews=InterviewRepo(db),
         ops=OpsRepo(db),

@@ -16,6 +16,7 @@ from ..application import inbox as inbox_service
 from ..application import interviews as interview_service
 from ..application import learning, matching, tailoring
 from ..application import missions as mission_service
+from ..application import offers as offer_service
 from ..application import research as research_service
 from ..application import sources as source_service
 from ..domain.clock import utc_now
@@ -693,6 +694,80 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 "required": ["action"],
             },
             applications,
+        )
+    )
+
+    def offers(**kwargs: Any) -> dict[str, Any]:
+        action = str(kwargs.get("action") or "list")
+        if action == "list":
+            return _ok(offer_service.list_offers(app, status=str(kwargs.get("status") or "")))
+        if action == "get":
+            return _ok(offer_service.get(app, str(kwargs["offer_id"])))
+        if action == "create":
+            fields: dict[str, Any] = {
+                key: kwargs[key]
+                for key in (
+                    "application_id",
+                    "job_id",
+                    "company",
+                    "title",
+                    "location",
+                    "currency",
+                    "base_salary",
+                    "bonus",
+                    "equity_value",
+                    "equity_years",
+                    "period",
+                    "remote_mode",
+                    "commute_minutes",
+                    "growth_score",
+                    "risk_score",
+                    "notes",
+                )
+                if key in kwargs and kwargs[key] is not None
+            }
+            return _ok(offer_service.create(app, fields))
+        if action == "update":
+            fields = {key: kwargs[key] for key in ("base_salary", "bonus", "equity_value", "status", "notes") if key in kwargs}
+            return _ok(offer_service.update(app, str(kwargs["offer_id"]), fields))
+        if action == "compare":
+            return _ok(offer_service.compare(app, list(kwargs.get("offer_ids") or [])))
+        if action == "negotiation":
+            return _ok(offer_service.negotiation(app, str(kwargs["offer_id"])))
+        return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown offers action: {action}"}}
+
+    tools.append(
+        _make(
+            run,
+            "offers",
+            "List, add, update, compare or negotiate offers. Comparison is deterministic; negotiation is a draft, never a send.",
+            {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["list", "get", "create", "update", "compare", "negotiation"]},
+                    "offer_id": {"type": "string"},
+                    "offer_ids": {"type": "array", "items": {"type": "string"}},
+                    "status": {"type": "string"},
+                    "application_id": {"type": "string"},
+                    "job_id": {"type": "string"},
+                    "company": {"type": "string"},
+                    "title": {"type": "string"},
+                    "location": {"type": "string"},
+                    "currency": {"type": "string"},
+                    "base_salary": {"type": "number"},
+                    "bonus": {"type": "number"},
+                    "equity_value": {"type": "number"},
+                    "equity_years": {"type": "integer"},
+                    "period": {"type": "string", "enum": ["month", "year"]},
+                    "remote_mode": {"type": "string", "enum": ["onsite", "hybrid", "remote", "unknown"]},
+                    "commute_minutes": {"type": "integer"},
+                    "growth_score": {"type": "integer", "minimum": 1, "maximum": 5},
+                    "risk_score": {"type": "integer", "minimum": 1, "maximum": 5},
+                    "notes": {"type": "string"},
+                },
+                "required": ["action"],
+            },
+            offers,
         )
     )
 

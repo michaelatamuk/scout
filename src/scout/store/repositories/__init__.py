@@ -10,6 +10,7 @@ from .interviews import InterviewRepo
 from .jobs import JobRepo
 from .matches import MatchRepo
 from .missions import MissionRepo
+from .offers import OfferRepo
 from .ops import OpsRepo
 from .profile import ProfileRepo
 
@@ -22,6 +23,7 @@ __all__ = [
     "JobRepo",
     "MatchRepo",
     "MissionRepo",
+    "OfferRepo",
     "OpsRepo",
     "ProfileRepo",
 ]

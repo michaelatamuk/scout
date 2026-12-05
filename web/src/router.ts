@@ -8,6 +8,7 @@ export type Route =
   | { name: "job"; id: string }
   | { name: "applications" }
   | { name: "application"; id: string }
+  | { name: "offers" }
   | { name: "profile" }
   | { name: "documents" }
   | { name: "document"; id: string }
@@ -26,6 +27,7 @@ export function parseRoute(hash: string): Route {
     case "agent": return id ? { name: "run", id } : { name: "agent" };
     case "jobs": return id ? { name: "job", id } : { name: "jobs" };
     case "applications": return id ? { name: "application", id } : { name: "applications" };
+    case "offers": return { name: "offers" };
     case "profile": return { name: "profile" };
     case "documents": return id ? { name: "document", id } : { name: "documents" };
     case "interviews": return id ? { name: "interview", id } : { name: "interviews" };

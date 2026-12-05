@@ -31,6 +31,7 @@ from ...application import inbox as inbox_service
 from ...application import interviews as interview_service
 from ...application import learning, matching, tailoring
 from ...application import missions as mission_service
+from ...application import offers as offer_service
 from ...application import onboarding as onboarding_service
 from ...application import profile as profile_service
 from ...application import research as research_service
@@ -574,6 +575,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if source is None:
             raise HTTPException(404, "Source not found")
         return {"url": source_service.search_link(ctx, str(source["id"]), query=body.query, location=body.location, remote=body.remote, language=body.language)}
+
+    @app.get("/api/offers")
+    def offers(status: str = "") -> dict[str, Any]:
+        return {"items": offer_service.list_offers(ctx, status=status)}
+
+    @app.post("/api/offers")
+    def create_offer(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        return offer_service.create(ctx, body)
+
+    @app.get("/api/offers/compare")
+    def compare_offers(ids: str = "") -> dict[str, Any]:
+        return offer_service.compare(ctx, [item for item in ids.split(",") if item])
+
+    @app.get("/api/offers/{offer_id}")
+    def get_offer(offer_id: str) -> dict[str, Any]:
+        return offer_service.get(ctx, offer_id)
+
+    @app.patch("/api/offers/{offer_id}")
+    def patch_offer(offer_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        return offer_service.update(ctx, offer_id, body)
+
+    @app.get("/api/offers/{offer_id}/negotiation")
+    def offer_negotiation(offer_id: str) -> dict[str, str]:
+        return offer_service.negotiation(ctx, offer_id)
 
     @app.get("/api/applications")
     def applications(state: str = "", q: str = "") -> dict[str, Any]:
