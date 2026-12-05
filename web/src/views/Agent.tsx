@@ -71,7 +71,10 @@ export function AgentView() {
           <div className="stat"><strong>{learning.data?.feedback?.total ?? 0}</strong><span>signals</span></div>
           <div className="stat"><strong>{learning.data?.feedback?.good ?? 0}</strong><span>good fits</span></div>
           <div className="stat"><strong>{learning.data?.feedback?.bad ?? 0}</strong><span>rejected</span></div>
-          <div className="stat"><strong>{learning.data?.documents?.rejected_claims ?? 0}</strong><span>claims to fix</span></div>
+          <div className="stat"><strong>{learning.data?.funnel?.response_rate ?? 0}%</strong><span>response rate</span></div>
+        </div>
+        <div className="small muted" style={{ marginTop: 8 }}>
+          submitted {learning.data?.funnel?.submitted ?? 0} · interviews {learning.data?.funnel?.interviews ?? 0} · offers {learning.data?.funnel?.offers ?? 0} · rejected {learning.data?.funnel?.rejections ?? 0}
         </div>
         <div className="stack small" style={{ marginTop: 12 }}>
           {(learning.data?.feedback?.top_reasons || []).slice(0, 3).map((item: any) => (

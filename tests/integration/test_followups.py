@@ -59,6 +59,8 @@ def test_learning_summary_shape(demo_ctx) -> None:
     result = learning.summary(demo_ctx)
     assert "feedback" in result
     assert "applications" in result
+    assert "funnel" in result
+    assert "response_rate" in result["funnel"]
     assert "sources" in result
     assert "suggestions" in result
 

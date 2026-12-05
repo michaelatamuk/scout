@@ -33,12 +33,14 @@ def summary(ctx: Context) -> dict[str, Any]:
     }
     sources = ctx.db.query(
         "SELECT s.name AS name, COUNT(DISTINCT j.id) AS jobs, "
-        "COALESCE(AVG(m.score), 0) AS avg_score "
+        "COALESCE(AVG(m.score), 0) AS avg_score, "
+        "COUNT(DISTINCT a.id) AS applications "
         "FROM job_sources s "
         "LEFT JOIN job_origins o ON o.source_id = s.id "
         "LEFT JOIN jobs j ON j.id = o.job_id "
         "LEFT JOIN matches m ON m.job_id = j.id AND m.version = "
         "(SELECT MAX(version) FROM matches WHERE job_id = j.id) "
+        "LEFT JOIN applications a ON a.job_id = j.id "
         "GROUP BY s.id ORDER BY jobs DESC, s.name LIMIT 12"
     )
     claim_row = ctx.db.query_one(
@@ -51,12 +53,21 @@ def summary(ctx: Context) -> dict[str, Any]:
         "rejected_claims": int(claim_row.get("rejected") or 0),
     }
 
+    submitted = sum(
+        states.get(state, 0)
+        for state in ("applied", "screening", "interview", "offer", "rejected", "withdrawn")
+    )
+    responses = sum(states.get(state, 0) for state in ("screening", "interview", "offer", "rejected"))
+    response_rate = round(100 * responses / submitted, 1) if submitted else 0.0
+
     suggestions: list[str] = []
     if reasons:
         top, count = reasons.most_common(1)[0]
         suggestions.append(f"You often reject matches for {top} ({count} times). Scout should weight it down.")
-    if states.get("applied", 0) and not states.get("interview", 0) and not states.get("interviewing", 0):
-        suggestions.append("Applications are going out but no interviews yet; review document quality and source fit.")
+    if submitted >= 3 and response_rate < 20:
+        suggestions.append("Response rate is low; review source fit, document quality and targeting before sending more.")
+    if states.get("interview", 0) and not states.get("offer", 0):
+        suggestions.append("You are reaching interviews but not offers; practise stories and ask for interview feedback.")
     if documents["rejected_claims"]:
         suggestions.append("Some generated claims are rejected; regenerate those documents before export.")
     if not feedback_rows:
@@ -70,11 +81,20 @@ def summary(ctx: Context) -> dict[str, Any]:
             "top_reasons": [{"reason": reason, "count": count} for reason, count in reasons.most_common(8)],
         },
         "applications": states,
+        "funnel": {
+            "submitted": submitted,
+            "responses": responses,
+            "response_rate": response_rate,
+            "interviews": states.get("interview", 0),
+            "offers": states.get("offer", 0),
+            "rejections": states.get("rejected", 0),
+        },
         "sources": [
             {
                 "name": row.get("name"),
                 "jobs": int(row.get("jobs") or 0),
                 "average_score": round(float(row.get("avg_score") or 0), 1),
+                "applications": int(row.get("applications") or 0),
             }
             for row in sources
         ],
