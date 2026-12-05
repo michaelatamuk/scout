@@ -30,7 +30,10 @@ export function SettingsView() {
           <h1>Settings</h1>
           <p>Scout is local-first. No telemetry. The model key is encrypted with the local key and never exported.</p>
         </div>
-        <Button variant="ghost" href="/api/ops/export"><Icon name="download" size={16} /> Export JSON</Button>
+        <div className="actions">
+          <Button variant="ghost" href="/api/ops/export"><Icon name="download" size={16} /> Export JSON</Button>
+          <Button variant="ghost" href="/api/ops/backup"><Icon name="download" size={16} /> Download backup</Button>
+        </div>
       </div>
       {notice && <div className="card soft" style={{ marginBottom: 12 }}><span className="small">{notice}</span></div>}
       <div className="grid sidebar">

@@ -109,9 +109,9 @@ What is proven:
 - An Insights page with the application funnel, response rate, match feedback
   reasons, per-source quality, claim rejections and concrete next changes.
 - A complete JSON export (including offers, study topics, debriefs and email),
-  consistent SQLite backup, restore, and full local data deletion via
-  `scout delete --yes`.
-- 65 automated tests across domain, adapters, API, tools, missions, worker, and
+  a one-click consistent SQLite backup download, CLI restore, and full local
+  data deletion via `scout delete --yes`.
+- 66 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native

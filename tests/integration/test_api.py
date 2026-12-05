@@ -27,6 +27,13 @@ def test_health_and_today(settings, ctx) -> None:
     assert "offers" in today.json()
 
 
+def test_backup_download(settings, ctx) -> None:
+    client = client_for(settings, ctx)
+    response = client.get("/api/ops/backup")
+    assert response.status_code == 200
+    assert response.content.startswith(b"SQLite format 3")
+
+
 def test_jobs_and_match(settings, ctx) -> None:
     client = client_for(settings, ctx)
     jobs = client.get("/api/jobs").json()["items"]

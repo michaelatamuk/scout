@@ -39,6 +39,7 @@ from ...application import review as review_service
 from ...application import sources as source_service
 from ...application.context import open_context
 from ...config import Settings, load_settings
+from ...domain.clock import utc_now
 from ...domain.errors import ScoutError
 from ...store.migrate import migration_status
 
@@ -813,6 +814,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/review")
     def build_weekly_review() -> dict[str, Any]:
         return review_service.build(ctx)
+
+    @app.get("/api/ops/backup")
+    def backup_data() -> FileResponse:
+        stamp = utc_now().replace(":", "").replace("-", "").replace("+0000", "Z")
+        path = ctx.settings.backups_dir / f"scout-{stamp}.db"
+        ctx.db.backup(path)
+        ctx.audit("db.backup", "database", path.name, "Downloaded a consistent SQLite backup")
+        return FileResponse(path, filename=path.name, media_type="application/octet-stream")
 
     @app.get("/api/ops/export")
     def export_data() -> JSONResponse:
