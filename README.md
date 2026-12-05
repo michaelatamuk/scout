@@ -82,13 +82,15 @@ What is proven:
 - Mission autopilot: the agent starts the first safe step, advances the next
   safe steps, creates a role-evaluation mission, then an application mission,
   and stops at the human approval/submit step.
-- Model-written cover letters with claim validation and a deterministic
-  fallback; the CV remains evidence-composed.
+- Model-written CV and cover letters with claim validation and a deterministic
+  fallback.
 - Follow-up drafts, an approval-gated local email outbox (optional SMTP), a local
   `.eml` inbox with optional IMAP sync, match feedback, a learning summary, a
   daily token budget, and hash-bound Markdown, HTML and PDF export approvals
   with a non-agent actor check.
-- 48 automated tests across domain, adapters, API, tools, missions, worker, and
+- Optional HTTP Basic Auth on every route and a `serve-cloud.ps1` script for a
+  Cloudflare quick tunnel.
+- 49 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
 What is not done yet: live form submission, verified live SMTP delivery, native

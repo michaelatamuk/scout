@@ -37,6 +37,8 @@ exports/
 backups/
 logs/
 files/
+outbox/
+cloud-access.txt
 SCOUT_HOME/
 *.pdf
 *.docx
