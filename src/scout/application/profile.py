@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
+import mimetypes
 import re
+import zipfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +56,19 @@ def _extract_text(filename: str, payload: bytes) -> str:
 def import_cv(ctx: Context, *, filename: str, payload: bytes, kind: str = "cv") -> dict[str, Any]:
     if len(payload) > 25 * 1024 * 1024:
         raise Validation("The file exceeds the 25 MB limit.")
-    text = normalize_text(_extract_text(filename, payload))
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".zip":
+        extracted = _linkedin_export(payload)
+        text = normalize_text(extracted["text"])
+        proposals = extracted["proposals"]
+        identity = extracted["identity"]
+        suggestions = extracted["suggestions"]
+        source = "linkedin"
+    else:
+        text = normalize_text(_extract_text(filename, payload))
+        proposals = parse_proposals(text)
+        identity, suggestions = _infer_identity(text, proposals)
+        source = "text"
     digest = hashlib.sha256(payload).hexdigest()
     relative = Path(digest[:2]) / digest[2:4] / _safe_filename(filename)
     destination = ctx.settings.files_dir / relative
@@ -61,7 +78,7 @@ def import_cv(ctx: Context, *, filename: str, payload: bytes, kind: str = "cv") 
         kind=kind,
         title=filename,
         filename=filename,
-        mime_type="application/octet-stream",
+        mime_type=mimetypes.guess_type(filename)[0] or "application/octet-stream",
         size_bytes=len(payload),
         sha256=digest,
         storage_path=str(destination),
@@ -70,13 +87,22 @@ def import_cv(ctx: Context, *, filename: str, payload: bytes, kind: str = "cv") 
     if not ctx.profile.list_cv_bases() and text:
         ctx.profile.create_cv_base("Base CV", text, document_id=str(document["id"]), is_default=True)
     ctx.audit("document.imported", "document", str(document["id"]), f"Imported {filename}")
-    return {"document": document, "proposals": parse_proposals(text), "warnings": []}
+    return {
+        "document": document,
+        "proposals": proposals,
+        "identity": identity,
+        "suggestions": suggestions,
+        "source": source,
+        "warnings": [],
+    }
 
 
 def import_text(ctx: Context, *, text: str, title: str = "Pasted CV") -> dict[str, Any]:
     text = normalize_text(text)
     if len(text) < 20:
         raise Validation("Paste a longer CV text.")
+    proposals = parse_proposals(text)
+    identity, suggestions = _infer_identity(text, proposals)
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     document = ctx.profile.create_document(
         kind="cv",
@@ -91,7 +117,357 @@ def import_text(ctx: Context, *, text: str, title: str = "Pasted CV") -> dict[st
     if not ctx.profile.list_cv_bases():
         ctx.profile.create_cv_base("Base CV", text, document_id=str(document["id"]), is_default=True)
     ctx.audit("document.imported", "document", str(document["id"]), f"Imported {title}")
-    return {"document": document, "proposals": parse_proposals(text), "warnings": []}
+    return {
+        "document": document,
+        "proposals": proposals,
+        "identity": identity,
+        "suggestions": suggestions,
+        "source": "text",
+        "warnings": [],
+    }
+
+
+def _pick(row: dict[str, Any], *names: str) -> str:
+    values = {str(key).strip().lower(): value for key, value in row.items() if key is not None}
+    for name in names:
+        value = values.get(name.lower())
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return ""
+
+
+def _linkedin_rows(zf: zipfile.ZipFile) -> dict[str, list[dict[str, str]]]:
+    wanted = {
+        "profile.csv",
+        "positions.csv",
+        "skills.csv",
+        "education.csv",
+        "languages.csv",
+        "projects.csv",
+        "certifications.csv",
+    }
+    found: dict[str, list[dict[str, str]]] = {}
+    total = 0
+    for info in zf.infolist():
+        if info.is_dir():
+            continue
+        total += int(info.file_size or 0)
+        if total > 20 * 1024 * 1024:
+            raise Validation("The archive is too large when unpacked.")
+        name = Path(info.filename).name.lower()
+        if name not in wanted:
+            continue
+        raw = zf.read(info)
+        if len(raw) > 5 * 1024 * 1024:
+            raise Validation(f"The archive file {info.filename} is too large.")
+        text = raw.decode("utf-8-sig", errors="replace")
+        found[name] = list(csv.DictReader(io.StringIO(text)))
+    return found
+
+
+def _linkedin_date(value: str) -> str:
+    value = value.strip()
+    if not value:
+        return ""
+    for fmt in ("%b %Y", "%B %Y", "%Y-%m-%d", "%m/%d/%Y", "%Y"):
+        try:
+            parsed = datetime.strptime(value, fmt)
+            return parsed.strftime("%Y-%m") if fmt != "%Y" else parsed.strftime("%Y")
+        except ValueError:
+            continue
+    return value
+
+
+def _country_from_location(location: str) -> str:
+    folded = location.lower()
+    if any(token in folded for token in ("israel", "tel aviv", "herzliya", "haifa", "jerusalem", "ra'anana", "ramat gan")):
+        return "IL"
+    if any(token in folded for token in ("united states", " usa", "new york", "san francisco", "seattle", "boston")):
+        return "US"
+    if any(token in folded for token in ("united kingdom", " london", " uk")):
+        return "GB"
+    if any(token in folded for token in ("germany", "berlin", "munich")):
+        return "DE"
+    return ""
+
+
+def _seniority(title: str) -> str:
+    folded = title.lower()
+    for word, value in (
+        ("principal", "principal"),
+        ("staff", "staff"),
+        ("head of", "lead"),
+        ("director", "director"),
+        ("lead", "lead"),
+        ("senior", "senior"),
+        ("sr.", "senior"),
+        ("sr ", "senior"),
+        ("junior", "junior"),
+        ("jr.", "junior"),
+        ("intern", "intern"),
+    ):
+        if word in folded:
+            return value
+    return ""
+
+
+def _looks_like_name(line: str) -> bool:
+    if not 2 <= len(line) <= 60:
+        return False
+    if any(token in line.lower() for token in ("@", "http", "www.", "engineer", "developer", "manager", "designer", "analyst", "scientist", "consultant", "director", "architect", "specialist", "summary", "experience", "skills", "education", "curriculum")):
+        return False
+    if any(char.isdigit() for char in line):
+        return False
+    return 1 <= len(line.split()) <= 5
+
+
+def _looks_like_headline(line: str) -> bool:
+    if not 3 <= len(line) <= 120:
+        return False
+    if any(token in line.lower() for token in ("@", "http", "www.", "curriculum", "summary", "experience", "skills", "education")):
+        return False
+    return line.lower().strip(":") not in _SKILL_HEADINGS | _EXP_HEADING | _EDU_HEADING
+
+
+def _infer_identity(text: str, proposals: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    full_name = ""
+    for line in lines[:8]:
+        if _looks_like_name(line):
+            full_name = line
+            break
+    headline = ""
+    for line in lines[:12]:
+        if line == full_name:
+            continue
+        if _looks_like_headline(line):
+            headline = line
+            break
+    if not headline:
+        for proposal in proposals:
+            if proposal.get("kind") == "experience" and proposal.get("title"):
+                headline = str(proposal["title"])
+                break
+    location = ""
+    for line in lines[:20]:
+        if _country_from_location(line):
+            location = line
+            break
+    role = headline.split(" at ")[0].strip() if " at " in headline else headline
+    return (
+        {
+            "full_name": full_name,
+            "headline": headline,
+            "location": location,
+            "country": _country_from_location(location),
+            "linkedin_url": "",
+        },
+        {
+            "target_roles": [role] if role else [],
+            "locations": [location.split(",")[0].strip()] if location else [],
+            "seniority": [_seniority(role)] if _seniority(role) else [],
+        },
+    )
+
+
+def _linkedin_export(payload: bytes) -> dict[str, Any]:
+    try:
+        with zipfile.ZipFile(io.BytesIO(payload)) as zf:
+            rows = _linkedin_rows(zf)
+    except zipfile.BadZipFile as exc:
+        raise Validation("That file is not a valid ZIP archive.") from exc
+    if not rows:
+        raise Validation(
+            "That ZIP does not look like a LinkedIn data export. Download your data from LinkedIn and upload the ZIP."
+        )
+
+    profile_row = (rows.get("profile.csv") or [{}])[0]
+    first = _pick(profile_row, "First Name", "FirstName")
+    last = _pick(profile_row, "Last Name", "LastName")
+    full_name = f"{first} {last}".strip()
+    headline = _pick(profile_row, "Headline")
+    location = _pick(profile_row, "Location", "Geo Location")
+    summary = _pick(profile_row, "Summary")
+    linkedin_url = _pick(profile_row, "Public Profile URL", "Public Profile Url")
+    positions = rows.get("positions.csv") or []
+    latest_title = ""
+    for row in positions:
+        title = _pick(row, "Title")
+        if title:
+            latest_title = title
+            break
+
+    proposals: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+
+    def add(item: dict[str, Any]) -> None:
+        key = (str(item.get("kind", "")), str(item.get("title", "")).lower(), str(item.get("organization", "")).lower())
+        if not item.get("title") or key in seen:
+            return
+        seen.add(key)
+        proposals.append(item)
+
+    if summary:
+        add(
+            {
+                "kind": "summary",
+                "title": "Professional summary",
+                "detail": summary,
+                "source_quote": summary[:400],
+                "confidence": 0.8,
+            }
+        )
+
+    text_lines = ["# Profile", f"Name: {full_name}", f"Headline: {headline}", f"Location: {location}", ""]
+    if summary:
+        text_lines.extend(["# Summary", summary, ""])
+
+    text_lines.append("# Experience")
+    for row in positions:
+        title = _pick(row, "Title")
+        company = _pick(row, "Company Name", "Company")
+        start = _linkedin_date(_pick(row, "Started On", "Start Date"))
+        end = _linkedin_date(_pick(row, "Finished On", "End Date"))
+        place = _pick(row, "Location")
+        description = _pick(row, "Description")
+        if not title and not company:
+            continue
+        add(
+            {
+                "kind": "experience",
+                "title": title or company,
+                "organization": company,
+                "role": title,
+                "start_date": start,
+                "end_date": end,
+                "location": place,
+                "detail": " at ".join(part for part in (title, company) if part),
+                "source_quote": "LinkedIn: " + " · ".join(part for part in (title, company, start, end) if part),
+                "confidence": 0.85,
+            }
+        )
+        text_lines.append(f"- {title or company} · {company} · {start} – {end}")
+        for line in description.splitlines():
+            line = line.strip().lstrip("-•* ").strip()
+            if len(line) < 20:
+                continue
+            add(
+                {
+                    "kind": "achievement",
+                    "title": truncate(line, 80),
+                    "detail": line,
+                    "organization": company,
+                    "source_quote": line[:400],
+                    "confidence": 0.7,
+                }
+            )
+            text_lines.append(f"  - {line}")
+    text_lines.append("")
+
+    text_lines.append("# Skills")
+    skill_names = []
+    for row in rows.get("skills.csv") or []:
+        name = _pick(row, "Name")
+        if not name:
+            continue
+        skill_names.append(name)
+        add(
+            {
+                "kind": "skill",
+                "title": name,
+                "detail": "LinkedIn skill",
+                "source_quote": f"LinkedIn skill: {name}",
+                "confidence": 0.9,
+            }
+        )
+    text_lines.append(", ".join(skill_names))
+    text_lines.append("")
+
+    text_lines.append("# Education")
+    for row in rows.get("education.csv") or []:
+        school = _pick(row, "School Name", "School")
+        degree = _pick(row, "Degree Name", "Degree")
+        field = _pick(row, "Field Of Study", "Field")
+        start = _linkedin_date(_pick(row, "Started On", "Start Date"))
+        end = _linkedin_date(_pick(row, "Finished On", "End Date"))
+        if not school:
+            continue
+        title = " · ".join(part for part in (degree, field, school) if part)
+        add(
+            {
+                "kind": "education",
+                "title": title,
+                "organization": school,
+                "detail": " · ".join(part for part in (degree, field, start, end) if part),
+                "source_quote": "LinkedIn: " + title,
+                "confidence": 0.85,
+            }
+        )
+        text_lines.append(f"- {title} ({start} – {end})")
+    text_lines.append("")
+
+    for row in rows.get("languages.csv") or []:
+        name = _pick(row, "Name")
+        level = _pick(row, "Proficiency")
+        if name:
+            add(
+                {
+                    "kind": "language",
+                    "title": name,
+                    "detail": level or "LinkedIn language",
+                    "source_quote": f"LinkedIn language: {name} {level}".strip(),
+                    "confidence": 0.8,
+                }
+            )
+    for row in rows.get("projects.csv") or []:
+        name = _pick(row, "Title", "Name")
+        description = _pick(row, "Description")
+        if name:
+            add(
+                {
+                    "kind": "project",
+                    "title": name,
+                    "detail": description,
+                    "source_quote": description[:400] or f"LinkedIn project: {name}",
+                    "confidence": 0.75,
+                }
+            )
+    for row in rows.get("certifications.csv") or []:
+        name = _pick(row, "Name")
+        authority = _pick(row, "Authority")
+        if name:
+            add(
+                {
+                    "kind": "certification",
+                    "title": name,
+                    "organization": authority,
+                    "detail": authority,
+                    "source_quote": f"LinkedIn certification: {name}",
+                    "confidence": 0.8,
+                }
+            )
+
+    role_source = headline or latest_title
+    role = role_source.split(" at ")[0].strip() if " at " in role_source else role_source
+    identity = {
+        "full_name": full_name,
+        "headline": headline,
+        "location": location,
+        "country": _country_from_location(location),
+        "linkedin_url": linkedin_url,
+        "summary": summary,
+    }
+    suggestions = {
+        "target_roles": [role] if role else [],
+        "locations": [location.split(",")[0].strip()] if location else [],
+        "seniority": [_seniority(role)] if _seniority(role) else [],
+    }
+    return {
+        "text": "\n".join(text_lines).strip(),
+        "proposals": proposals[:80],
+        "identity": identity,
+        "suggestions": suggestions,
+    }
 
 
 def parse_proposals(text: str) -> list[dict[str, Any]]:

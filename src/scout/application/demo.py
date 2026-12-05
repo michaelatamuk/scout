@@ -270,6 +270,7 @@ def seed_demo(ctx: Context) -> dict[str, Any]:
     ctx.agent.finish_tool_call(call["id"], status="ok", result={"demo": True}, citations=[{"type": "job", "id": job_ids[0]}])
     ctx.agent.finish_run(run["id"], status="succeeded", summary="Demo brief")
     ctx.missions.add_artifact(mission["id"], kind="brief", entity_type="brief", entity_id="demo")
+    ctx.profile.mark_onboarding_complete()
     return {
         "facts": len(created_facts),
         "jobs": len(job_ids),

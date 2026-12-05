@@ -196,6 +196,19 @@ export type Today = {
   worker?: any;
 };
 
+export type OnboardingStatus = {
+  needed: boolean;
+  completed_at: string;
+  next: "import" | "target" | "mission" | "done";
+  profile: any;
+  preferences: any;
+  constraints: any;
+  completeness: { score: number; missing: string[]; facts: number };
+  facts: number;
+  missions: number;
+  has_model_key: boolean;
+};
+
 export type Profile = {
   profile: any;
   preferences: any;

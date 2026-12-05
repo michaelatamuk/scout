@@ -19,6 +19,7 @@ from ...application import approvals as approval_service
 from ...application import interviews as interview_service
 from ...application import matching, tailoring
 from ...application import missions as mission_service
+from ...application import onboarding as onboarding_service
 from ...application import profile as profile_service
 from ...application import sources as source_service
 from ...application.context import open_context
@@ -121,6 +122,18 @@ class FactPatch(BaseModel):
     fields: dict[str, Any]
 
 
+class OnboardingComplete(BaseModel):
+    identity: dict[str, Any] = {}
+    preferences: dict[str, Any] = {}
+    constraints: dict[str, Any] = {}
+    proposals: list[dict[str, Any]] = []
+    create_mission: bool = True
+    start: bool = True
+    mission_type: str = "market_scan"
+    title: str = ""
+    goal: str = ""
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     ctx = open_context(settings=cfg)
@@ -186,6 +199,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/today")
     def today() -> dict[str, Any]:
         return {**agents.today(), "worker": worker_status()}
+
+    @app.get("/api/onboarding")
+    def onboarding_status() -> dict[str, Any]:
+        return onboarding_service.status(ctx)
+
+    @app.post("/api/onboarding/import")
+    async def onboarding_import(
+        file: UploadFile | None = File(default=None),
+        text: str = Form(default=""),
+    ) -> dict[str, Any]:
+        if file is not None:
+            payload = await file.read()
+            return profile_service.import_cv(ctx, filename=file.filename or "profile", payload=payload)
+        if text.strip():
+            return profile_service.import_text(ctx, text=text, title="Onboarding import")
+        raise HTTPException(400, "Provide a file or pasted profile text")
+
+    @app.post("/api/onboarding/complete")
+    def onboarding_complete(body: OnboardingComplete) -> dict[str, Any]:
+        result = onboarding_service.complete(ctx, body.model_dump())
+        mission = result.get("mission")
+        if body.start and mission and ctx.secret_meta("llm_api_key").get("configured"):
+            result["run"] = agents.mission_step(str(mission["id"]))
+        return result
+
+    @app.post("/api/onboarding/skip")
+    def onboarding_skip() -> dict[str, Any]:
+        return onboarding_service.skip(ctx)
 
     @app.get("/api/agent/coverage")
     def coverage() -> dict[str, Any]:

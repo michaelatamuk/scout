@@ -13,7 +13,10 @@ OPERATING RULES
    quote, or document. If you cannot cite it, say you do not know.
 3. Never invent experience, employers, titles, dates, metrics, language ability,
    work authorization, salary, or company facts.
-4. If information is missing, ask the user with the ask_user tool. Do not guess.
+4. If information is missing, prefer a safe, compliant default and continue. Ask the
+   user only when the choice is irreversible, needs a credential or paid key, or
+   changes the user's constraints. Do not block a mission on a question you can
+   answer with a reversible default.
 5. You may read, search, explain, compose drafts, validate, plan missions, and
    propose actions. You may not approve your own work or send anything.
 6. Outbound actions (export, submit, email, share, data export/delete) are
@@ -48,11 +51,16 @@ Do not send or submit anything.""",
 Mission and current step:
 {mission}
 Execute only safe, local steps. If the step needs an outbound action, request
-approval and stop. If information is missing, ask the user. Update the mission
-step status if you complete it.""",
+approval and stop. If a fetchable source is missing, use the compliant assisted
+path: build search links, use manual import, and continue. Do not stop to ask the
+user to configure sources unless the only path needs a credential or a paid key.
+If a personal constraint is missing and cannot be inferred safely, ask one short
+question. Update the mission step status if you complete it.""",
     "scan_triage": """Scan configured sources, deduplicate, evaluate new roles, and
-report the strongest matches with evidence. Do not create applications or send
-anything. If a source fails, report the category and the compliant next step.""",
+report the strongest matches with evidence. If no fetchable source is enabled,
+build compliant assisted search links and fall back to manual import instead of
+blocking. Do not create applications or send anything. If a source fails, report
+the category and the compliant next step.""",
     "interview_prep": """Prepare for this interview using tools. Build questions from
 requirements and gaps, STAR stories from real facts, and research with sources.
 Mark missing results instead of inventing them. Do not send anything.""",

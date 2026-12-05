@@ -251,6 +251,8 @@ class OpsRepo(BaseRepo):
         return {
             "jobs": int(self.db.scalar("SELECT COUNT(*) FROM jobs") or 0),
             "applications": int(self.db.scalar("SELECT COUNT(*) FROM applications") or 0),
+            "documents": int(self.db.scalar("SELECT COUNT(*) FROM generated_documents") or 0),
+            "interviews": int(self.db.scalar("SELECT COUNT(*) FROM interviews") or 0),
             "pending_approvals": int(
                 self.db.scalar("SELECT COUNT(*) FROM approvals WHERE status = 'pending'") or 0
             ),

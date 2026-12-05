@@ -4,7 +4,8 @@ import { api, errorMessage } from "./api";
 import { Icon, Toast } from "./components";
 import { href, navigate, parseRoute } from "./router";
 import type { Route } from "./router";
-import type { Today } from "./types";
+import type { OnboardingStatus, Today } from "./types";
+import { OnboardingView } from "./views/Onboarding";
 import { TodayView } from "./views/Today";
 import { MissionsView, MissionView } from "./views/Missions";
 import { AgentView, RunView } from "./views/Agent";
@@ -54,6 +55,7 @@ export default function App() {
 
   const today = useQuery<Today>({ queryKey: ["today"], queryFn: () => api.get<Today>("/api/today"), refetchInterval: 30000 });
   const health = useQuery<any>({ queryKey: ["health"], queryFn: () => api.get("/api/health"), refetchInterval: 30000 });
+  const onboarding = useQuery<OnboardingStatus>({ queryKey: ["onboarding"], queryFn: () => api.get("/api/onboarding"), refetchInterval: 30000 });
 
   const ask = useMutation({
     mutationFn: (text: string) => api.post<{ run: any }>("/api/agent/chat", { kind: "chat", goal: text }),
@@ -77,6 +79,18 @@ export default function App() {
     jobs: today.data?.missions?.reduce((sum, m) => sum + (m.step_counts?.pending || 0), 0) || 0,
   };
 
+  const serverCounts = health.data?.counts || {};
+  const visibleNav = NAV.filter((item) => {
+    if (item.path === "/applications") return (serverCounts.applications || 0) > 0 || route.name.includes("application");
+    if (item.path === "/documents") return (serverCounts.documents || 0) > 0 || route.name.includes("document");
+    if (item.path === "/interviews") return (serverCounts.interviews || 0) > 0 || route.name.includes("interview");
+    return true;
+  });
+
+  if (onboarding.data?.needed && route.name !== "settings") {
+    return <OnboardingView status={onboarding.data} />;
+  }
+
   return (
     <div className="app">
       <aside className="rail">
@@ -85,7 +99,7 @@ export default function App() {
           <span className="brand-copy"><strong>Scout</strong><span>private career operator</span></span>
         </a>
         <nav className="nav" aria-label="Primary">
-          {NAV.map((item) => (
+          {visibleNav.map((item) => (
             <a key={item.path} href={href(item.path)} className={`nav-item ${navActive(route, item.path) ? "active" : ""}`}>
               <Icon name={item.icon} size={17} />
               <span>{item.label}</span>

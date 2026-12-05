@@ -53,6 +53,14 @@ class ProfileRepo(BaseRepo):
             )
         return self.get(profile_id) or {}
 
+    def mark_onboarding_complete(self, profile_id: str = "profile_me") -> dict[str, Any]:
+        now = utc_now()
+        self.db.execute(
+            "UPDATE profile SET onboarding_completed_at = ?, updated_at = ? WHERE id = ?",
+            (now, now, profile_id),
+        )
+        return self.get(profile_id) or {}
+
     def get(self, profile_id: str = "profile_me") -> dict[str, Any] | None:
         profile = self.db.query_one("SELECT * FROM profile WHERE id = ?", (profile_id,))
         if profile is None:

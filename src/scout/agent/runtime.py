@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..application.context import Context
+from ..application.missions import mission_prompt
 from ..config import Settings
 from ..domain.errors import ConfigError, NotFound, StateError
 from ..log import get
@@ -37,6 +38,7 @@ class OpenJiuwenRuntime:
         self.app = app
         self.settings = settings or app.settings
         self._agents: dict[str, Any] = {}
+        self._advancing: set[str] = set()
         self._lock = threading.RLock()
         self._loop = asyncio.new_event_loop()
         self._loop_thread = threading.Thread(
@@ -201,7 +203,64 @@ class OpenJiuwenRuntime:
                 ):
                     self.app.missions.update_step(str(step["id"]), {"status": "done", "output": {"summary": output[:2000]}})
                     self.app.missions.add_event(mission_id, "step.completed", f"Completed: {step.get('title')}", agent_run_id=run_id)
+        if mission_id and str(run.get("kind") or "") == "mission_step":
+            self._advance_mission(mission_id)
         return RuntimeResult(run_id=run_id, status="succeeded", output=output)
+
+    def _advance_mission(self, mission_id: str) -> None:
+        """Start the next safe agent step after a successful mission step.
+
+        The chain stops at a human-owned step, a waiting/blocked mission, a
+        running run, or a per-mission cap. This is what makes the mission feel
+        agent-owned instead of a queue of buttons.
+        """
+        if mission_id in self._advancing:
+            return
+        mission = self.app.missions.get(mission_id)
+        if not mission or mission.get("status") in {"done", "abandoned", "blocked", "waiting"}:
+            return
+        runs = mission.get("runs") or []
+        if any(str(item.get("status") or "") in {"queued", "running", "waiting"} for item in runs):
+            return
+        step = self.app.missions.next_action(mission_id)
+        if step is None:
+            self.app.missions.update(mission_id, {"status": "done"})
+            self.app.missions.add_event(mission_id, "mission.completed", "All steps completed")
+            return
+        if str(step.get("owner") or "agent") != "agent":
+            return
+        if sum(1 for item in runs if str(item.get("kind") or "") == "mission_step") >= 6:
+            return
+        self._advancing.add(mission_id)
+        try:
+            provider = self.settings.ai_provider if self.settings.ai_provider != "rules" else "DeepSeek"
+            run = self.app.agent.create_run(
+                kind="mission_step",
+                goal=mission_prompt(mission, step),
+                mission_id=mission_id,
+                trigger="agent",
+                session_id="mission_step",
+                model_provider=provider,
+                model_name=self.settings.ai_model or "deepseek-v4-flash",
+                prompt_version=self.settings.prompt_version,
+            )
+            self.app.missions.update_step(
+                str(step["id"]), {"status": "running", "agent_run_id": str(run["id"])}
+            )
+            self.app.missions.add_event(
+                mission_id,
+                "step.started",
+                f"Agent started: {step.get('title')}",
+                agent_run_id=str(run["id"]),
+            )
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                self.start_background(str(run["id"]))
+            else:
+                loop.create_task(self.start(str(run["id"])))
+        finally:
+            self._advancing.discard(mission_id)
 
     async def resume(self, run_id: str, interrupt_id: str, response: dict[str, Any]) -> RuntimeResult:
         from openjiuwen.core.session.interaction.interactive_input import InteractiveInput

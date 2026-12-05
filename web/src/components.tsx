@@ -7,7 +7,7 @@ type IconName =
   | "compass" | "sun" | "route" | "spark" | "briefcase" | "layers" | "user"
   | "file" | "mic" | "plug" | "settings" | "search" | "arrow" | "check"
   | "x" | "alert" | "chevron" | "external" | "plus" | "pause" | "play"
-  | "clock" | "star" | "link" | "download" | "refresh" | "target" | "moon";
+  | "clock" | "star" | "link" | "download" | "upload" | "refresh" | "target" | "moon";
 
 const paths: Record<IconName, string> = {
   compass: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.5 5.5-2.2 6.8-6.8 2.2 2.2-6.8 6.8-2.2Z",
@@ -35,6 +35,7 @@ const paths: Record<IconName, string> = {
   star: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z",
   link: "M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2",
   download: "M12 3v12m-5-5 5 5 5-5M4 21h16",
+  upload: "M12 21V9m-5 5 5-5 5 5M4 3h16",
   refresh: "M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7",
   target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-4a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
   moon: "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z",

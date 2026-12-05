@@ -13,6 +13,7 @@ export function ProfileView() {
   const [prefs, setPrefs] = useState<any>({});
   const [constraints, setConstraints] = useState<any>({});
   const [importText, setImportText] = useState("");
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [fact, setFact] = useState<any>({ kind: "achievement", title: "", detail: "", metric: "", organization: "", source_quote: "" });
   const [notice, setNotice] = useState("");
 
@@ -31,7 +32,8 @@ export function ProfileView() {
   const importCv = useMutation({
     mutationFn: async () => {
       const form = new FormData();
-      form.append("text", importText);
+      if (importFile) form.append("file", importFile);
+      else form.append("text", importText);
       const response = await fetch("/api/profile/import", { method: "POST", body: form, headers: { "X-Scout-Client": "web" } });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error?.message || "Import failed");
@@ -41,6 +43,7 @@ export function ProfileView() {
       setNotice(`${data.proposals?.length || 0} proposals extracted. Review and accept them below.`);
       queryClient.setQueryData(["proposals"], data.proposals || []);
       setImportText("");
+      setImportFile(null);
     },
   });
   const accept = useMutation({
@@ -118,9 +121,14 @@ export function ProfileView() {
           </section>
 
           <section className="card">
-            <SectionHead eyebrow="Import" title="Load a CV" aside={<span className="small muted">{facts.data?.items.length || 0} facts</span>} />
-            <div className="field"><label>Paste CV text</label><textarea value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Paste your CV; Scout proposes facts and quotes. Nothing is saved until you accept." /></div>
-            <div className="actions" style={{ marginTop: 8 }}><Button variant="primary" onClick={() => importCv.mutate()} disabled={importText.trim().length < 20 || importCv.isPending}>{importCv.isPending ? "Parsing…" : "Extract proposals"}</Button></div>
+            <SectionHead eyebrow="Import" title="Load LinkedIn or a CV" aside={<span className="small muted">{facts.data?.items.length || 0} facts</span>} />
+            <div className="field"><label>Upload a file</label><input type="file" accept=".zip,.pdf,.docx,.txt,.md" onChange={(e) => { setImportFile(e.target.files?.[0] || null); setImportText(""); }} /></div>
+            <p className="small muted">LinkedIn data export (ZIP), PDF, DOCX or text. Scout reads only the file you choose.</p>
+            <details className="small muted" style={{ marginTop: 8 }}>
+              <summary>or paste text instead</summary>
+              <div className="field" style={{ marginTop: 8 }}><textarea value={importText} onChange={(e) => { setImportText(e.target.value); setImportFile(null); }} placeholder="Paste your CV; Scout proposes facts and quotes. Nothing is saved until you accept." /></div>
+            </details>
+            <div className="actions" style={{ marginTop: 8 }}><Button variant="primary" onClick={() => importCv.mutate()} disabled={(!importFile && importText.trim().length < 20) || importCv.isPending}>{importCv.isPending ? "Parsing…" : "Extract proposals"}</Button></div>
             <InlineError error={importCv.error} />
             {proposals.length > 0 && (
               <div style={{ marginTop: 12 }}>
