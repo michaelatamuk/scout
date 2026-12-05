@@ -334,6 +334,14 @@ def build_study_plan(ctx: Context, interview_id: str) -> dict[str, Any]:
             "practice": "Prepare 3 STAR stories from your achievements; keep each under 90 seconds.",
         }
     )
+    previous = {str(item.get("title") or ""): item for item in ctx.interviews.study_topics(interview_id)}
+    for topic in topics:
+        existing = previous.get(str(topic.get("title") or ""))
+        if existing:
+            topic["status"] = existing.get("status") or "todo"
+            topic["confidence"] = int(existing.get("confidence") or 0)
+            topic["note"] = existing.get("note") or ""
+            topic["next_review_at"] = existing.get("next_review_at") or ""
     ctx.interviews.replace_study_topics(interview_id, topics[:7])
     ctx.audit("interview.study_plan", "interview", interview_id, f"Built study plan with {len(topics[:7])} topics")
     return get(ctx, interview_id)

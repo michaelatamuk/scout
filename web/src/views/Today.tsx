@@ -152,6 +152,24 @@ export function TodayView({ today, loading, error }: { today?: Today; loading: b
             </div>
           </section>
 
+          {(today.offers || []).length > 0 && (
+            <section>
+              <SectionHead eyebrow="Endgame" title="Offers" aside={<a className="small" href={href("/offers")}>Compare →</a>} />
+              <div className="card flush">
+                {(today.offers || []).map((offer: any) => (
+                  <a className="list-row" key={offer.id} href={href("/offers")} style={{ textDecoration: "none", color: "inherit" }}>
+                    <Icon name="star" size={16} />
+                    <div className="grow">
+                      <div className="job-title">{offer.company} {offer.rank === 1 ? "· best package" : ""}</div>
+                      <div className="job-meta">{offer.title} · {offer.currency} {Number(offer.base_salary).toLocaleString()} / {offer.period} · score {offer.score}</div>
+                    </div>
+                    <Icon name="chevron" size={14} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section>
             <SectionHead eyebrow="Next actions" title="Follow-ups" />
             <div className="card flush">

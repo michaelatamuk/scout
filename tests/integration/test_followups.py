@@ -76,6 +76,10 @@ def test_interview_study_plan_and_progress(demo_ctx) -> None:
     assert updated["status"] == "confident"
     assert updated["confidence"] == 90
     assert updated["next_review_at"]
+    rebuilt = interviews.build_study_plan(demo_ctx, interview["id"])
+    same = [item for item in rebuilt["study"] if item["title"] == first["title"]][0]
+    assert same["status"] == "confident"
+    assert same["confidence"] == 90
 
 
 def test_interview_prepare_builds_study_plan(demo_ctx) -> None:

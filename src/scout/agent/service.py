@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..application import offers as offer_service
 from ..application.context import Context
 from ..application.missions import mission_prompt
 from ..application.sources import source_health
@@ -181,6 +182,7 @@ class AgentService:
             "followups": followups,
             "interviews": interviews,
             "study_next": self._study_next(),
+            "offers": (offer_service.compare(self.app).get("offers") or [])[:3],
             "sources": source_health(self.app),
             "coverage": self.coverage(),
         }
