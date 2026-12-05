@@ -85,7 +85,8 @@ What is proven:
 - Model-written CV, cover letters and interview questions with claim validation
   and a deterministic fallback.
 - Interview study plans: topics from requirements and gaps, official docs,
-  practice tasks, confidence tracking, spaced review, mock practice, calendar
+  practice tasks, confidence tracking, spaced review with a repeat history,
+  a guided study session, mock practice, calendar
   export, a daily "study next" card, post-interview debriefs and thank-you drafts.
 - Company research briefs from public APIs (Wikipedia summary, public
   discussion, job context) with citations; no invented company facts.

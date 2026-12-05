@@ -36,6 +36,7 @@ def export_payload(ctx: Context) -> dict[str, Any]:
         "interviews": ctx.db.query("SELECT * FROM interviews ORDER BY created_at"),
         "interview_questions": ctx.db.query("SELECT * FROM interview_questions ORDER BY sort_order"),
         "interview_study_topics": ctx.db.query("SELECT * FROM interview_study_topics ORDER BY seq"),
+        "interview_study_reviews": ctx.db.query("SELECT * FROM interview_study_reviews ORDER BY created_at"),
         "interview_debriefs": ctx.db.query("SELECT * FROM interview_debriefs ORDER BY created_at"),
         "star_stories": ctx.db.query("SELECT * FROM star_stories ORDER BY created_at"),
         "company_research": ctx.db.query("SELECT * FROM company_research ORDER BY updated_at"),

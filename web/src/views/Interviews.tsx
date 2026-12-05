@@ -67,6 +67,15 @@ export function InterviewView({ id }: { id: string }) {
   const [questionsAsked, setQuestionsAsked] = useState("");
   const [nextStep, setNextStep] = useState("");
   const [thankYou, setThankYou] = useState<{ subject: string; body: string } | null>(null);
+  const [session, setSession] = useState<string[]>([]);
+  const review = useMutation({
+    mutationFn: ({ topicId, result }: { topicId: string; result: string }) =>
+      api.post(`/api/interviews/study/${topicId}/review`, { result }),
+    onSuccess: () => {
+      setSession((queue) => queue.slice(1));
+      queryClient.invalidateQueries({ queryKey: ["interview", id] });
+    },
+  });
   const debrief = useMutation({
     mutationFn: () => api.post(`/api/interviews/${id}/debrief`, {
       went_well: wentWell,
@@ -100,6 +109,7 @@ export function InterviewView({ id }: { id: string }) {
   const questions = i.questions || [];
   const groups = Array.from(new Set(questions.map((q: any) => q.category)));
   const studyTopics = i.study || [];
+  const sessionTopic = studyTopics.find((item: any) => item.id === session[0]);
   return (
     <>
       <div className="page-head">
@@ -136,9 +146,28 @@ export function InterviewView({ id }: { id: string }) {
             <SectionHead
               eyebrow="Study plan"
               title={`${studyTopics.length} topics`}
-              aside={<Button variant="quiet" onClick={() => study.mutate()} disabled={study.isPending}>{study.isPending ? "Building…" : "Build plan"}</Button>}
+              aside={<div className="actions"><Button variant="quiet" onClick={() => setSession(studyTopics.map((item: any) => item.id))} disabled={studyTopics.length === 0}>Study</Button><Button variant="quiet" onClick={() => study.mutate()} disabled={study.isPending}>{study.isPending ? "Building…" : "Build plan"}</Button></div>}
             />
-            {studyTopics.length === 0 ? <p className="muted">Build a plan from the job requirements and your gaps.</p> : studyTopics.map((item: any) => (
+            {sessionTopic ? (
+              <div className="card soft">
+                <div className="between">
+                  <div className="eyebrow" style={{ margin: 0 }}>Study session · {session.length} left</div>
+                  <Button variant="quiet" onClick={() => setSession([])}>End</Button>
+                </div>
+                <h3 style={{ marginTop: 8 }}>{sessionTopic.title}</h3>
+                <p className="small muted">{sessionTopic.why}</p>
+                {sessionTopic.practice && <p className="small"><strong>Your turn:</strong> {sessionTopic.practice}</p>}
+                {(sessionTopic.resources || []).map((resource: any) => (
+                  <a className="small" key={resource.url} href={resource.url} target="_blank" rel="noreferrer noopener">{resource.name} ↗</a>
+                ))}
+                <div className="actions" style={{ marginTop: 12 }}>
+                  <button className="pill bad" onClick={() => review.mutate({ topicId: sessionTopic.id, result: "again" })} disabled={review.isPending}>Again · 1 day</button>
+                  <button className="pill" onClick={() => review.mutate({ topicId: sessionTopic.id, result: "good" })} disabled={review.isPending}>Good · 3 days</button>
+                  <button className="pill good" onClick={() => review.mutate({ topicId: sessionTopic.id, result: "easy" })} disabled={review.isPending}>Easy · 7 days</button>
+                </div>
+                <InlineError error={review.error} />
+              </div>
+            ) : studyTopics.length === 0 ? <p className="muted">Build a plan from the job requirements and your gaps.</p> : studyTopics.map((item: any) => (
               <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px dashed var(--line)" }}>
                 <div className="between">
                   <strong className="small">{item.title}</strong>

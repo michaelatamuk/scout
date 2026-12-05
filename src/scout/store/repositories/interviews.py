@@ -167,6 +167,32 @@ class InterviewRepo(BaseRepo):
                 ),
             )
 
+    def get_study_topic(self, topic_id: str) -> dict[str, Any] | None:
+        row = self.db.query_one("SELECT * FROM interview_study_topics WHERE id = ?", (topic_id,))
+        return self.decode(row, "resources") if row else None
+
+    def add_study_review(
+        self,
+        topic_id: str,
+        interview_id: str,
+        *,
+        result: str,
+        confidence: int,
+    ) -> dict[str, Any]:
+        review_id = new_id("review")
+        self.db.execute(
+            "INSERT INTO interview_study_reviews(id, topic_id, interview_id, result, confidence, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (review_id, topic_id, interview_id, result, confidence, utc_now()),
+        )
+        return self.db.query_one("SELECT * FROM interview_study_reviews WHERE id = ?", (review_id,)) or {}
+
+    def study_reviews(self, topic_id: str) -> list[dict[str, Any]]:
+        return self.db.query(
+            "SELECT * FROM interview_study_reviews WHERE topic_id = ? ORDER BY created_at DESC",
+            (topic_id,),
+        )
+
     def update_study_topic(self, topic_id: str, fields: dict[str, Any]) -> dict[str, Any]:
         allowed = {"status", "confidence", "note", "next_review_at"}
         values = {key: value for key, value in fields.items() if key in allowed}

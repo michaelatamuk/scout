@@ -708,6 +708,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             note=str(body.get("note") or ""),
         )
 
+    @app.post("/api/interviews/study/{topic_id}/review")
+    def review_study_topic(topic_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        return interview_service.review_study_topic(ctx, topic_id, str(body.get("result") or "good"))
+
     @app.get("/api/interviews/{interview_id}/calendar.ics")
     def interview_calendar(interview_id: str) -> Response:
         return Response(

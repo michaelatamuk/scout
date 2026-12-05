@@ -824,6 +824,12 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                     note=str(kwargs.get("note") or ""),
                 )
             )
+        if action == "review":
+            return _ok(
+                interview_service.review_study_topic(
+                    app, str(kwargs["topic_id"]), str(kwargs.get("result") or "good")
+                )
+            )
         return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown interview_study action: {action}"}}
 
     tools.append(
@@ -834,9 +840,10 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["plan", "update"]},
+                    "action": {"type": "string", "enum": ["plan", "update", "review"]},
                     "interview_id": {"type": "string"},
                     "topic_id": {"type": "string"},
+                    "result": {"type": "string", "enum": ["again", "good", "easy"]},
                     "status": {"type": "string", "enum": ["todo", "studying", "confident", "weak"]},
                     "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
                     "note": {"type": "string"},

@@ -80,6 +80,10 @@ def test_interview_study_plan_and_progress(demo_ctx) -> None:
     same = [item for item in rebuilt["study"] if item["title"] == first["title"]][0]
     assert same["status"] == "confident"
     assert same["confidence"] == 90
+    reviewed = interviews.review_study_topic(demo_ctx, same["id"], "easy")
+    assert reviewed["review"]["result"] == "easy"
+    assert reviewed["status"] == "confident"
+    assert reviewed["reviews"][0]["result"] == "easy"
 
 
 def test_interview_prepare_builds_study_plan(demo_ctx) -> None:

@@ -375,6 +375,43 @@ def update_study_topic(
     return result
 
 
+_STUDY_RESULTS = {
+    "again": ("weak", 25, 1),
+    "good": ("studying", 60, 3),
+    "easy": ("confident", 85, 7),
+}
+
+
+def review_study_topic(ctx: Context, topic_id: str, result: str) -> dict[str, Any]:
+    if result not in _STUDY_RESULTS:
+        raise Validation("Unknown study result.")
+    topic = ctx.interviews.get_study_topic(topic_id)
+    if topic is None:
+        raise NotFound("Study topic")
+    status, confidence, days = _STUDY_RESULTS[result]
+    updated = ctx.interviews.update_study_topic(
+        topic_id,
+        {
+            "status": status,
+            "confidence": confidence,
+            "next_review_at": plus_days(None, days),
+        },
+    ) or {}
+    review = ctx.interviews.add_study_review(
+        topic_id,
+        str(topic.get("interview_id") or ""),
+        result=result,
+        confidence=confidence,
+    )
+    ctx.audit(
+        "interview.study_review",
+        "study_topic",
+        topic_id,
+        f"Study review: {result} ({status}, {confidence}%)",
+    )
+    return {**updated, "review": review, "reviews": ctx.interviews.study_reviews(topic_id)[:5]}
+
+
 def debrief(
     ctx: Context,
     interview_id: str,
