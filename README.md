@@ -75,15 +75,24 @@ What is proven:
 
 - `ReActAgent` + DeepSeek tool calling, including `ask_user` and resume after a
   question.
-- A full demo mission: scan → match → explain → tailor → validate → approve
-  export.
-- Approval-gated outbound steps and a non-agent actor check.
-- 30 automated tests across domain, adapters, API, tools, missions, worker, and
+- First-run onboarding from a LinkedIn data export, PDF/DOCX or pasted text.
+  The user confirms the extracted facts; the app does not show an empty cockpit.
+- Curated public ATS boards for Israel (Greenhouse) with a verified first scan
+  of about 195 roles in under a minute.
+- Mission autopilot: the agent starts the first safe step, advances the next
+  safe steps, creates a role-evaluation mission, then an application mission,
+  and stops at the human approval/submit step.
+- Model-written cover letters with claim validation and a deterministic
+  fallback; the CV remains evidence-composed.
+- Follow-up drafts, match feedback, a daily token budget, and hash-bound export
+  approvals with a non-agent actor check.
+- 41 automated tests across domain, adapters, API, tools, missions, worker, and
   CLI; `ruff` and `mypy` clean.
 
-What is not done yet: live form submission, email ingestion beyond the adapter
-stub, native openjiuwen skill loading (a custom `skills` tool is used instead),
-and a hardened multi-user deployment. See [roadmap](docs/plan/v2/16-roadmap-risks-open-questions.md).
+What is not done yet: live form submission, email sending/IMAP ingestion,
+outcome analytics beyond recorded feedback, native openjiuwen skill loading (a
+custom `skills` tool is used instead), and a hardened multi-user deployment. See
+[roadmap](docs/plan/v2/16-roadmap-risks-open-questions.md).
 
 ## Quick start
 
@@ -122,10 +131,12 @@ scout init
 scout serve
 ```
 
-Then use **Settings** to add the model key, **Profile** to import facts, and
-**Sources** to enable boards. The web server binds to loopback by default. If
-you bind to a non-loopback host, Scout requires a `SCOUT_API_TOKEN` of at least
-32 characters.
+The first screen asks for a LinkedIn data export (ZIP), a PDF/DOCX CV, or pasted
+profile text. Scout extracts facts, asks you to confirm them, and starts the
+first mission. Curated public ATS boards are enabled by default; adjust them in
+**Sources**. The worker then advances safe mission steps until a human approval
+or a submit step. The web server binds to loopback by default. If you bind to a
+non-loopback host, Scout requires a `SCOUT_API_TOKEN` of at least 32 characters.
 
 ### CLI
 
