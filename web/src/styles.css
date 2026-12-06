@@ -124,6 +124,15 @@ mark { background: rgba(169, 124, 47, 0.22); color: inherit; border-radius: 3px;
 .top-icon { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }
 .page { padding: 34px 38px 64px; max-width: 1320px; width: 100%; margin: 0 auto; }
 .page.narrow { max-width: 980px; }
+.run-live {
+  position: sticky; top: 64px; z-index: 9;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 14px; margin: -6px 0 16px;
+  border: 1px solid var(--line-strong); border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(10px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+.run-live.stale { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--clay-soft) 70%, var(--card)); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
 .page-head h1 { font-size: clamp(30px, 4vw, 44px); }
 .page-head p { color: var(--muted); max-width: 700px; margin: 8px 0 0; }

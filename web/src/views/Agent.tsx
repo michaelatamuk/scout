@@ -118,6 +118,17 @@ export function RunView({ id }: { id: string }) {
   const lastActivity = lastActivityAt(run, messages, tool_calls);
   const idleMs = Math.max(0, Date.now() - new Date(lastActivity).getTime());
   const stale = run.status === "running" && idleMs > 120_000;
+  const activeTool = [...tool_calls].reverse().find((tool: any) => tool.status === "running");
+  const live = ["running", "queued", "waiting"].includes(run.status);
+  const liveLabel = stale
+    ? `No progress for ${Math.floor(idleMs / 60_000)} min`
+    : activeTool
+      ? `Running ${activeTool.tool_name}`
+      : run.status === "running"
+        ? "Waiting for the model"
+        : run.status === "waiting"
+          ? "Waiting for you"
+          : "Queued";
   return (
     <>
       <div className="page-head">
@@ -132,6 +143,22 @@ export function RunView({ id }: { id: string }) {
           <Button variant="quiet" href="/agent">All runs</Button>
         </div>
       </div>
+
+      {live && (
+        <div className={`run-live ${stale ? "stale" : ""}`}>
+          <div className="row" style={{ gap: 10 }}>
+            {stale ? <Icon name="alert" size={16} /> : <span className="spinner" />}
+            <div>
+              <strong className="small">{liveLabel}</strong>
+              <div className="small muted">{tool_calls.length} tool calls · last activity {ago(idleMs)} ago{latestTool(tool_calls) ? ` · ${latestTool(tool_calls)}` : ""}</div>
+            </div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <a className="small" href="#tool-trace" onClick={(event) => { event.preventDefault(); document.getElementById("tool-trace")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Trace ↓</a>
+            {run.status === "running" && <Button variant="quiet" onClick={() => cancel.mutate()}>Cancel</Button>}
+          </div>
+        </div>
+      )}
 
       {stale && (
         <div className="inline-error" style={{ marginBottom: 12 }}>
@@ -216,8 +243,8 @@ export function RunView({ id }: { id: string }) {
             )}
           </section>
 
-          <section className="card">
-            <SectionHead eyebrow="Tool trace" title={`${tool_calls.length} calls`} />
+          <section className="card" id="tool-trace">
+            <SectionHead eyebrow="Tool trace" title={`${tool_calls.length} calls`} aside={<span className="small muted">one row per call</span>} />
             {tool_calls.length === 0 ? <p className="muted">No tools were called.</p> : (
               <div className="trace">
                 {tool_calls.map((tool: any) => (
@@ -255,6 +282,11 @@ export function RunView({ id }: { id: string }) {
       </div>
     </>
   );
+}
+
+function latestTool(tools: any[]): string {
+  const tool = tools[tools.length - 1];
+  return tool ? String(tool.tool_name || "") : "";
 }
 
 function lastActivityAt(run: any, messages: any[], tools: any[]): string {
