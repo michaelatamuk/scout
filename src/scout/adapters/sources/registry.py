@@ -6,6 +6,7 @@ from typing import Any
 
 from ...domain.errors import Validation
 from .aggregators import AdzunaAdapter, CareerjetAdapter, JoobleAdapter
+from .amazon import AmazonAdapter
 from .ashby import AshbyAdapter
 from .assisted import AssistedAdapter
 from .base import SourceAdapter
@@ -19,6 +20,7 @@ from .workable import WorkableAdapter
 
 ADAPTERS: dict[str, type] = {
     "greenhouse": GreenhouseAdapter,
+    "amazon": AmazonAdapter,
     "lever": LeverAdapter,
     "ashby": AshbyAdapter,
     "workable": WorkableAdapter,

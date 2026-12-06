@@ -61,6 +61,38 @@ _SOFT = (
     "problem solver",
     "attention to detail",
     "interpersonal",
+    "go-to",
+    "all-in",
+    "employee obsessed",
+    "customer obsessed",
+    "ability to work",
+    "work well with",
+    "stakeholders",
+)
+_REQUIREMENT_CUES = (
+    "experience with",
+    "experience in",
+    "proficiency",
+    "proficient",
+    "knowledge of",
+    "understanding of",
+    "familiarity",
+    "hands-on",
+    "background in",
+    "degree in",
+    "skilled in",
+    "expertise",
+    "strong ",
+    "plus",
+    "advantage",
+)
+_NON_REQUIREMENT = (
+    "our stack",
+    "our product",
+    "our core product",
+    "ceo",
+    "we provide",
+    "company description",
 )
 _HEADINGS = {
     "requirements": ("requirement", "qualifications", "what you bring", "you have", "must have", "דרישות", "כישורים"),
@@ -108,7 +140,15 @@ def extract_requirements(description: str, profile_skills: list[str] | None = No
                 continue
             if any(token in lowered for token in _SOFT):
                 continue
+            if any(token in lowered for token in _NON_REQUIREMENT):
+                continue
             skills = find_skills(sentence, profile_skills or [])
+            if skills:
+                has_cue = any(cue in lowered for cue in _MUST + _NICE + _REQUIREMENT_CUES)
+                if not has_cue and section not in {"requirements", "skills"}:
+                    continue
+                if section == "responsibilities" and not any(cue in lowered for cue in _MUST + _NICE):
+                    continue
             if not skills:
                 # Keep must-have statements without a known skill only if they are
                 # about a constraint the matcher can still show as context.

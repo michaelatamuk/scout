@@ -4,6 +4,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from scout.adapters.sources.amazon import AmazonAdapter
 from scout.adapters.sources.ashby import AshbyAdapter
 from scout.adapters.sources.assisted import AssistedAdapter
 from scout.adapters.sources.base import FetchContext
@@ -39,6 +40,28 @@ def context(adapter: str, config: dict, http: FakeHttp) -> FetchContext:
         now=datetime.now(UTC),
         pack={},
     )
+
+
+def test_amazon_maps_israel_jobs() -> None:
+    payload = {
+        "jobs": [
+            {
+                "id_icims": "123",
+                "title": "Applied Scientist",
+                "company_name": "Amazon",
+                "job_path": "/en/jobs/123/applied-scientist",
+                "location": "IL, Tel Aviv",
+                "description": "Build ML systems.",
+                "basic_qualifications": "Python and machine learning.",
+                "posted_date": "October 6, 2026",
+            }
+        ]
+    }
+    result = AmazonAdapter().fetch(context("amazon", {"location": "Israel", "country": "ISR"}, FakeHttp(payload)))
+    assert result.jobs[0].title == "Applied Scientist"
+    assert result.jobs[0].location == "IL, Tel Aviv"
+    assert result.jobs[0].url == "https://www.amazon.jobs/en/jobs/123/applied-scientist"
+    assert result.jobs[0].posted_at == "2026-10-06"
 
 
 def test_greenhouse_maps_fixture() -> None:

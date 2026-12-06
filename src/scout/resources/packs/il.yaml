@@ -290,6 +290,19 @@ sources:
       board_token: pagaya
     notes: "Curated public Greenhouse board; verified Israel roles."
 
+  - slug: amazon-israel
+    name: Amazon / AWS Israel
+    adapter: amazon
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      location: Israel
+      country: ISR
+      query: ""
+    notes: "Public Amazon Jobs search API; Israel locations only."
+
   - slug: linkedin
     name: LinkedIn Jobs (user-assisted)
     adapter: assisted

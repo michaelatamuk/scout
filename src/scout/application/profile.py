@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ..domain.errors import Validation
+from ..domain.matching.lexicon import find_skills, skill_label
 from ..domain.text import normalize_text, truncate
 from .context import Context
 
@@ -559,6 +560,34 @@ def parse_proposals(text: str) -> list[dict[str, Any]]:
                     "confidence": 0.6,
                 }
             )
+    existing = {str(item.get("title") or "").strip().lower() for item in proposals}
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n", text) if part.strip()]
+    for key, alias in find_skills(text):
+        label = skill_label(key)
+        if label.strip().lower() in existing:
+            continue
+        quote = next(
+            (
+                sentence
+                for sentence in sentences
+                if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", sentence, re.IGNORECASE)
+            ),
+            "",
+        )
+        if not quote:
+            continue
+        proposals.append(
+            {
+                "kind": "skill",
+                "title": label,
+                "detail": "Imported from CV",
+                "source_quote": truncate(quote, 500),
+                "confidence": 0.7,
+            }
+        )
+        existing.add(label.strip().lower())
+        if len([item for item in proposals if item.get("kind") == "skill"]) >= 25:
+            break
     return proposals[:80]
 
 
