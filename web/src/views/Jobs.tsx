@@ -97,6 +97,15 @@ export function JobView({ id }: { id: string }) {
   const job = useQuery<Job>({ queryKey: ["job", id], queryFn: () => api.get(`/api/jobs/${id}`) });
   const match = useQuery<Match>({ queryKey: ["match", id], queryFn: () => api.get(`/api/jobs/${id}/match`) });
   const skillFacts = useQuery<{ items: any[] }>({ queryKey: ["facts", "skill"], queryFn: () => api.get("/api/facts?kind=skill") });
+  const recompute = useMutation({
+    mutationFn: () => api.post(`/api/jobs/${id}/match`),
+    onSuccess: () => {
+      setNotice("Score recomputed with your current facts.");
+      queryClient.invalidateQueries({ queryKey: ["job", id] });
+      queryClient.invalidateQueries({ queryKey: ["match", id] });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+    },
+  });
   const state = useMutation({
     mutationFn: (inbox_state: string) => api.patch(`/api/jobs/${id}/state`, { inbox_state }),
     onSuccess: () => queryClient.invalidateQueries(),
@@ -145,6 +154,7 @@ export function JobView({ id }: { id: string }) {
           </select>
           <Button variant="ghost" onClick={() => feedback.mutate({ signal: "good", reasons: [] })}><Icon name="check" size={15} /> Good fit</Button>
           <Button variant="ghost" onClick={() => feedback.mutate({ signal: "bad", reasons: [reason] })}>Not for me</Button>
+          <Button variant="ghost" onClick={() => recompute.mutate()} disabled={recompute.isPending}>{recompute.isPending ? "Recomputing…" : "Recompute score"}</Button>
           <Button variant="ghost" onClick={() => state.mutate("shortlisted")}><Icon name="star" size={15} /> Shortlist</Button>
           <Button variant="ghost" onClick={() => state.mutate("hidden")}>Hide</Button>
           <Button variant="primary" onClick={() => application.mutate()} disabled={application.isPending}>Start application</Button>
@@ -194,7 +204,8 @@ export function JobView({ id }: { id: string }) {
                   {component.key === "skills" && component.awarded < 12 && <a className="small" href={href("/profile")}>Add confirmed skills in Profile →</a>}
                   {component.key === "role" && <a className="small" href={href("/profile")}>Edit target roles →</a>}
                   {component.key === "authorization" && <a className="small" href={href("/profile")}>Set work authorization →</a>}
-                  {component.key === "salary" && <a className="small" href={href("/profile")}>Set salary floor →</a>}
+                  {component.key === "location" && <a className="small" href={href("/profile")}>Edit preferred cities →</a>}
+                  {component.key === "salary" && <a className="small" href={href("/profile")}>Set optional salary floor →</a>}
                 </div>
               ))}
             </div>

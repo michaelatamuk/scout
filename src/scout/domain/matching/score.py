@@ -178,7 +178,8 @@ def _location(
             fold(item) in fold(city) or fold(city) in fold(item) for item in allowed
         ):
             return 15, evidence, f"{city} is in your preferred locations."
-        return 13, evidence, "Role is in Israel, near your target market."
+        label = city or str(job.get("location") or "This role")
+        return 13, evidence, f"{label} is in Israel but not in your preferred cities; treated as nearby."
     if kind == "foreign":
         if mode == "remote":
             evidence.append(
@@ -224,10 +225,13 @@ def _authorization(
     auth = [str(item) for item in (constraints.get("work_authorization") or [])]
     needs_visa = [str(item) for item in (constraints.get("needs_visa_countries") or [])]
     country = str(job.get("country") or "")
+    profile_country = str((profile_data.get("profile") or {}).get("country") or "")
     visa = str(job.get("visa_sponsorship") or "unknown")
     evidence: list[dict[str, Any]] = []
     if country and country in auth:
         return 5, evidence, f"You declared work authorization in {country}."
+    if not auth and location_kind(job) == "israel" and profile_country in {"", "IL"}:
+        return 5, evidence, "Work authorization not set; treated as neutral for a role in your country. Confirm before applying."
     if not country:
         return 2, evidence, "Job country is unknown; authorization cannot be checked."
     if visa == "yes":

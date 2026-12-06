@@ -93,6 +93,35 @@ def test_must_have_gap_caps_ready_score() -> None:
     assert result.potential >= result.score
 
 
+def test_missing_authorization_is_neutral_for_israel_role() -> None:
+    job = {
+        "id": "job_auth",
+        "title": "Senior Backend Engineer",
+        "company": "Acme",
+        "city": "Tel Aviv",
+        "location": "Tel Aviv, Israel",
+        "country": "IL",
+        "remote_mode": "hybrid",
+        "seniority": "senior",
+        "description_text": "Python services.",
+        "visa_sponsorship": "unknown",
+    }
+    profile = {
+        "profile": {"country": "IL"},
+        "preferences": {
+            "target_roles": ["Backend Engineer"],
+            "seniority": ["senior"],
+            "locations": ["Petah Tikva"],
+            "remote_modes": ["hybrid"],
+        },
+        "constraints": {"relocation": "none"},
+    }
+    result = score_job(job, [], [], profile)
+    auth = next(item for item in result.components if item.key == "authorization")
+    assert auth.awarded == 5
+    assert "neutral" in auth.detail
+
+
 def test_no_salary_floor_is_neutral_not_full_marks() -> None:
     job = {
         "id": "job_salary",

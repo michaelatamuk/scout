@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from html import unescape
 from typing import Any
 
 from ..text import fold, normalize_space, strip_bullet
@@ -46,6 +47,21 @@ _SKIP = (
     "we are an equal",
     "הזדמנות שווה",
 )
+_SOFT = (
+    "team player",
+    "ownership",
+    "collaboration",
+    "collaborate",
+    "cross-functional",
+    "communication",
+    "curious",
+    "enthusiastic",
+    "proactive",
+    "self-starter",
+    "problem solver",
+    "attention to detail",
+    "interpersonal",
+)
 _HEADINGS = {
     "requirements": ("requirement", "qualifications", "what you bring", "you have", "must have", "דרישות", "כישורים"),
     "responsibilities": ("responsibility", "what you will do", "you will", "the role", "תפקיד", "אחריות"),
@@ -71,7 +87,9 @@ def _sentences(line: str) -> list[str]:
 
 
 def extract_requirements(description: str, profile_skills: list[str] | None = None) -> list[dict[str, Any]]:
-    text = description or ""
+    raw = description or ""
+    raw = re.sub(r"</?(?:li|p|div|h[1-6]|tr)[^>]*>|<br\s*/?>", "\n", raw, flags=re.IGNORECASE)
+    text = unescape(re.sub(r"<[^>]+>", " ", raw)).replace("\xa0", " ")
     lines = [normalize_space(strip_bullet(line)) for line in text.splitlines()]
     section = "description"
     results: list[dict[str, Any]] = []
@@ -87,6 +105,8 @@ def extract_requirements(description: str, profile_skills: list[str] | None = No
             if section == "benefits" and not any(cue in lowered for cue in _MUST + _NICE):
                 continue
             if any(skip in lowered for skip in _SKIP):
+                continue
+            if any(token in lowered for token in _SOFT):
                 continue
             skills = find_skills(sentence, profile_skills or [])
             if not skills:
