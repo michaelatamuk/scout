@@ -240,7 +240,7 @@ export function RunView({ id }: { id: string }) {
             ))}
             {run.status === "running" && (
               <div className="thinking">
-                <span /><span /><span />
+                <span className="thinking-dot" /><span className="thinking-dot" /><span className="thinking-dot" />
                 <span className="small muted">{stale ? `no progress for ${Math.floor(idleMs / 60_000)} min` : `working · last activity ${ago(idleMs)} ago`}</span>
               </div>
             )}

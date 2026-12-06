@@ -250,9 +250,10 @@ mark { background: rgba(169, 124, 47, 0.22); color: inherit; border-radius: 3px;
 .trace-result { color: var(--muted); font-size: 11px; margin-top: 3px; max-height: 48px; overflow: hidden; }
 .trace-time { color: var(--faint); font-size: 10px; }
 .thinking { display: inline-flex; gap: 3px; align-items: center; }
-.thinking span { width: 5px; height: 5px; background: var(--moss-2); border-radius: 50%; animation: pulse 1.2s infinite; }
-.thinking span:nth-child(2) { animation-delay: 0.18s; }
-.thinking span:nth-child(3) { animation-delay: 0.36s; }
+.thinking-dot { width: 5px; height: 5px; background: var(--moss-2); border-radius: 50%; animation: pulse 1.2s infinite; }
+.thinking-dot:nth-child(2) { animation-delay: 0.18s; }
+.thinking-dot:nth-child(3) { animation-delay: 0.36s; }
+.thinking .small { margin-left: 5px; }
 @keyframes pulse { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 
 .quote { border-left: 3px solid var(--gold); padding: 7px 0 7px 12px; margin: 8px 0; color: var(--ink-2); font-family: var(--serif); font-size: 14px; }
