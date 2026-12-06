@@ -120,6 +120,14 @@ class OpenJiuwenRuntime:
             .configure_prompt_template([{"role": "system", "content": SYSTEM_PROMPT}])
             .configure_max_iterations(self.settings.agent_max_iterations)
         )
+        # Do not let one stalled provider connection hold the shared loop for
+        # the library default of six minutes. These are HTTP/stream limits, not
+        # the whole-run limit, which stays at agent_timeout_seconds.
+        model_config = getattr(config, "model_client_config", None)
+        if model_config is not None:
+            model_config.timeout = min(120.0, float(self.settings.agent_timeout_seconds))
+            model_config.stream_first_chunk_timeout = 90.0
+            model_config.stream_idle_timeout = 45.0
         agent.configure(config)
         for tool in build_tools(run_ctx):
             Runner.resource_mgr.add_tool(tool)

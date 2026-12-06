@@ -115,6 +115,9 @@ export function RunView({ id }: { id: string }) {
   if (detail.error || !detail.data) return <Empty title="Run not found"><a href={href("/agent")}>Back to agent</a></Empty>;
   const { run, messages, tool_calls, interrupts } = detail.data;
   const open = interrupts.filter((i: any) => i.status === "open");
+  const lastActivity = lastActivityAt(run, messages, tool_calls);
+  const idleMs = Math.max(0, Date.now() - new Date(lastActivity).getTime());
+  const stale = run.status === "running" && idleMs > 120_000;
   return (
     <>
       <div className="page-head">
@@ -130,11 +133,19 @@ export function RunView({ id }: { id: string }) {
         </div>
       </div>
 
+      {stale && (
+        <div className="inline-error" style={{ marginBottom: 12 }}>
+          <Icon name="alert" size={15} />
+          No new tool call or model output for {Math.floor(idleMs / 60_000)} min. This run looks stuck — cancel it and retry.
+        </div>
+      )}
+
       <div className="stat-strip">
         <div className="stat"><strong>{run.token_input || 0}</strong><span>input tokens</span></div>
         <div className="stat"><strong>{run.token_output || 0}</strong><span>output tokens</span></div>
         <div className="stat"><strong>{tool_calls.length}</strong><span>tool calls</span></div>
         <div className="stat"><strong>{open.length}</strong><span>open interrupts</span></div>
+        <div className="stat"><strong>{ago(idleMs)}</strong><span>last activity</span></div>
       </div>
 
       {open.map((interrupt: any) => (
@@ -197,7 +208,12 @@ export function RunView({ id }: { id: string }) {
                 {message.role === "assistant" ? <Markdown text={message.content} /> : <p>{message.content}</p>}
               </div>
             ))}
-            {run.status === "running" && <div className="thinking"><span /><span /><span /><span className="small muted">thinking</span></div>}
+            {run.status === "running" && (
+              <div className="thinking">
+                <span /><span /><span />
+                <span className="small muted">{stale ? `no progress for ${Math.floor(idleMs / 60_000)} min` : `working · last activity ${ago(idleMs)} ago`}</span>
+              </div>
+            )}
           </section>
 
           <section className="card">
@@ -239,6 +255,24 @@ export function RunView({ id }: { id: string }) {
       </div>
     </>
   );
+}
+
+function lastActivityAt(run: any, messages: any[], tools: any[]): string {
+  const values = [
+    run.started_at,
+    ...tools.flatMap((tool) => [tool.finished_at, tool.started_at]),
+    ...messages.map((message) => message.created_at),
+  ]
+    .filter(Boolean)
+    .map((value) => new Date(value).getTime())
+    .filter((value) => Number.isFinite(value));
+  return new Date(values.length ? Math.max(...values) : Date.now()).toISOString();
+}
+
+function ago(ms: number): string {
+  if (ms < 60_000) return `${Math.max(0, Math.round(ms / 1000))}s`;
+  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m`;
+  return `${Math.floor(ms / 3_600_000)}h`;
 }
 
 function findQuestions(value: any): any[] {
