@@ -532,7 +532,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/profile")
     def get_profile() -> dict[str, Any]:
         profile = ctx.profile.get() or {}
-        return {**profile, "completeness": profile_service.completeness(ctx), "cv_bases": ctx.profile.list_cv_bases()}
+        return {
+            **profile,
+            "completeness": profile_service.completeness(ctx),
+            "cv_bases": ctx.profile.list_cv_bases(),
+            "skill_suggestions": profile_service.skill_suggestions(ctx),
+        }
 
     @app.patch("/api/profile")
     def patch_profile(body: dict[str, Any] = Body(...)) -> dict[str, Any]:

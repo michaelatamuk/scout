@@ -593,6 +593,33 @@ def accept_proposals(ctx: Context, proposals: list[dict[str, Any]]) -> list[dict
     return facts
 
 
+def skill_suggestions(ctx: Context) -> list[str]:
+    existing = {
+        str(fact.get("title") or "").strip().lower()
+        for fact in ctx.profile.list_facts()
+        if fact.get("kind") == "skill"
+    }
+    suggestions: list[str] = []
+    for base in ctx.profile.list_cv_bases():
+        lines = [line.strip() for line in str(base.get("content_md") or "").splitlines()]
+        in_skills = False
+        for line in lines:
+            lowered = line.lower().strip(":")
+            if lowered in {"top skills", "skills", "core skills"}:
+                in_skills = True
+                continue
+            if not in_skills:
+                continue
+            if not line or lowered in {"languages", "experience", "education", "summary", "certifications"}:
+                in_skills = False
+                continue
+            for item in re.split(r"[,;|]", line):
+                value = item.strip(" -•")
+                if 2 <= len(value) <= 60 and value.lower() not in existing and value not in suggestions:
+                    suggestions.append(value)
+    return suggestions[:12]
+
+
 def completeness(ctx: Context) -> dict[str, Any]:
     profile = ctx.profile.get() or {}
     facts = ctx.profile.list_facts()

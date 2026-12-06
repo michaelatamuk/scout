@@ -14,6 +14,7 @@ export function ProfileView() {
   const [constraints, setConstraints] = useState<any>({});
   const [importText, setImportText] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [skill, setSkill] = useState("");
   const [fact, setFact] = useState<any>({ kind: "achievement", title: "", detail: "", metric: "", organization: "", source_quote: "" });
   const [notice, setNotice] = useState("");
 
@@ -54,6 +55,18 @@ export function ProfileView() {
     mutationFn: () => api.post("/api/facts", fact),
     onSuccess: () => { setFact({ kind: "achievement", title: "", detail: "", metric: "", organization: "", source_quote: "" }); queryClient.invalidateQueries(); setNotice("Fact added"); },
   });
+  const addSkill = useMutation({
+    mutationFn: (title: string) => api.post("/api/facts", {
+      kind: "skill",
+      title: title.trim(),
+      detail: `Confirmed skill: ${title.trim()}`,
+    }),
+    onSuccess: (_data, title) => {
+      setSkill("");
+      setNotice(`Skill added: ${title}`);
+      queryClient.invalidateQueries();
+    },
+  });
   const proposals = (queryClient.getQueryData(["proposals"]) as any[]) || [];
 
   if (profile.isLoading) return <Spinner label="Reading profile" />;
@@ -61,6 +74,8 @@ export function ProfileView() {
   const p = profile.data.profile;
   const preferences = profile.data.preferences;
   const c = profile.data.constraints;
+  const skillFacts = (facts.data?.items || []).filter((item: any) => item.kind === "skill");
+  const suggestions = profile.data.skill_suggestions || [];
   return (
     <>
       <div className="page-head">
@@ -118,6 +133,29 @@ export function ProfileView() {
             </div>
             <div className="actions" style={{ marginTop: 10 }}><Button variant="primary" onClick={() => saveConstraints.mutate()} disabled={saveConstraints.isPending}>Save constraints</Button></div>
             <InlineError error={saveConstraints.error} />
+          </section>
+
+          <section className="card">
+            <SectionHead eyebrow="Skills" title={`${skillFacts.length} confirmed`} />
+            <p className="small muted">These are the skills Scout may use as evidence. Add only skills you can defend in an interview.</p>
+            {suggestions.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <div className="small muted" style={{ marginBottom: 6 }}>From your CV</div>
+                <div className="row wrap">
+                  {suggestions.map((item: string) => (
+                    <button key={item} className="pill good" onClick={() => addSkill.mutate(item)} disabled={addSkill.isPending}>{item} +</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="row wrap">
+              <div className="field grow"><label>Add a skill</label><input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="e.g. Python, PyTorch, Data Science" /></div>
+              <Button variant="primary" onClick={() => addSkill.mutate(skill)} disabled={!skill.trim() || addSkill.isPending}>Add skill</Button>
+            </div>
+            <InlineError error={addSkill.error} />
+            <div className="row wrap" style={{ marginTop: 10 }}>
+              {skillFacts.length === 0 ? <span className="small muted">No confirmed skills yet. The matcher cannot support skill requirements until you add some.</span> : skillFacts.map((item: any) => <Pill key={item.id} tone="good">{item.title}</Pill>)}
+            </div>
           </section>
 
           <section className="card">

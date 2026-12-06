@@ -96,6 +96,7 @@ export function JobView({ id }: { id: string }) {
   const [reason, setReason] = useState("wrong role");
   const job = useQuery<Job>({ queryKey: ["job", id], queryFn: () => api.get(`/api/jobs/${id}`) });
   const match = useQuery<Match>({ queryKey: ["match", id], queryFn: () => api.get(`/api/jobs/${id}/match`) });
+  const skillFacts = useQuery<{ items: any[] }>({ queryKey: ["facts", "skill"], queryFn: () => api.get("/api/facts?kind=skill") });
   const state = useMutation({
     mutationFn: (inbox_state: string) => api.patch(`/api/jobs/${id}/state`, { inbox_state }),
     onSuccess: () => queryClient.invalidateQueries(),
@@ -121,6 +122,10 @@ export function JobView({ id }: { id: string }) {
   if (job.error || !job.data) return <Empty title="Job not found"><a href={href("/jobs")}>Back to jobs</a></Empty>;
   const j = job.data;
   const m = match.data || j.match;
+  const evidence = (match.data?.evidence || j.evidence || m?.evidence || []) as any[];
+  const skillEvidence = evidence.filter((item: any) => ["must_have", "nice_to_have"].includes(item.kind) && item.job_quote);
+  const totalWeight = skillEvidence.reduce((sum: number, item: any) => sum + Math.abs(Number(item.weight || 0)), 0) || 1;
+  const supportedWeight = skillEvidence.reduce((sum: number, item: any) => sum + (item.polarity === "support" ? Math.abs(Number(item.weight || 0)) : 0), 0);
   return (
     <>
       <div className="page-head">
@@ -169,6 +174,12 @@ export function JobView({ id }: { id: string }) {
 
         <aside className="stack">
           <section className="card">
+            <SectionHead eyebrow="Your skills" title={`${(skillFacts.data?.items || []).length} confirmed`} aside={<a className="small" href={href("/profile")}>Edit →</a>} />
+            {(skillFacts.data?.items || []).length === 0 ? <p className="small muted">No confirmed skill facts yet. Scout cannot support skill requirements until you add them in Profile.</p> : (
+              <div className="row wrap">{(skillFacts.data?.items || []).map((item: any) => <Pill key={item.id} tone="good">{item.title}</Pill>)}</div>
+            )}
+          </section>
+          <section className="card">
             <SectionHead eyebrow="Why this score" title="Components" />
             <p className="small muted" style={{ marginTop: -4 }}>Skills is 35 of 100 points. It checks how many posting requirements your confirmed facts support. The rest is experience, location, salary, language and authorization.</p>
             <div className="bars">
@@ -196,6 +207,24 @@ export function JobView({ id }: { id: string }) {
               if (!skills || skills.awarded >= 12) return null;
               return <p className="small" style={{ marginBottom: 0 }}>Only {skills.awarded}/35 comes from skills. The rest is location, seniority and salary — not evidence that you can do the job.</p>;
             })()}
+            <details style={{ marginTop: 10 }}>
+              <summary className="small muted">Show requirement math</summary>
+              <p className="small muted">
+                35 skill points × supported requirement weight / total weight. {supportedWeight} of {totalWeight} weight is supported, so the skill part is {Math.round(35 * supportedWeight / totalWeight)} points. This is weighted coverage, not a count of skills.
+              </p>
+              <div className="stack" style={{ gap: 8 }}>
+                {skillEvidence.map((item: any, index: number) => (
+                  <div key={`${item.requirement_id}-${index}`} className="small" style={{ borderTop: "1px dashed var(--line)", paddingTop: 7 }}>
+                    <div className="between">
+                      <strong>{item.kind === "must_have" ? "Must-have" : "Nice-to-have"} · {item.polarity === "support" ? "supported" : "missing"}</strong>
+                      <span className="muted">weight {item.weight}</span>
+                    </div>
+                    <div className="muted">{String(item.job_quote || "").slice(0, 240)}</div>
+                    <div className="faint">{item.explanation}</div>
+                  </div>
+                ))}
+              </div>
+            </details>
           </section>
           <section className="card">
             <SectionHead eyebrow="Posting" title="Source" />

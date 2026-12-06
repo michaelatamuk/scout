@@ -223,4 +223,5 @@ export type Profile = {
   constraints: any;
   completeness?: { score: number; missing: string[]; facts: number };
   cv_bases?: any[];
+  skill_suggestions?: string[];
 };

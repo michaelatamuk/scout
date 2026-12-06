@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="74 tests" src="https://img.shields.io/badge/tests-77-2f6f5e" />
+  <img alt="77 tests" src="https://img.shields.io/badge/tests-77-2f6f5e" />
   <img alt="Python 3.12 and 3.13" src="https://img.shields.io/badge/python-3.12%20%7C%203.13-13251f" />
   <img alt="Local-first" src="https://img.shields.io/badge/local--first-yes-d9945b" />
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-6b7280" />
@@ -271,5 +271,6 @@ If an older `openjiuwen` is on `PYTHONPATH`, clear it first. Scout pins
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 
 
