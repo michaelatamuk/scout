@@ -9,6 +9,7 @@ from ..clock import date_range_years
 from ..text import fold, sentence_around, words
 from .extract import years_required
 from .lexicon import find_skills, skill_label
+from .relevance import location_kind, title_is_relevant
 
 LEVELS = {
     "intern": 0,
@@ -146,6 +147,8 @@ def _role_score(job_title: str, prefs: dict[str, Any]) -> tuple[int, str]:
     if not roles:
         return 6, "No target roles configured; neutral role score."
     title = fold(job_title)
+    if not title_is_relevant(job_title, prefs):
+        return 0, "Title is outside your target role family."
     for role in roles:
         folded = fold(role)
         if folded and (folded in title or title in folded):
@@ -163,48 +166,54 @@ def _location(
     job: dict[str, Any], profile_data: dict[str, Any]
 ) -> tuple[int, list[dict[str, Any]], str]:
     prefs = profile_data.get("preferences", {})
-    constraints = profile_data.get("constraints", {})
-    profile = profile_data.get("profile", {})
     allowed = [str(item) for item in (prefs.get("locations") or [])]
     remote_modes = [str(item) for item in (prefs.get("remote_modes") or [])]
     city = str(job.get("city") or "")
-    country = str(job.get("country") or "")
+    location_text = f"{job.get('location') or ''} {city}".lower()
     mode = str(job.get("remote_mode") or "unknown")
-    home_country = str(profile.get("country") or "")
-    relocation = str(constraints.get("relocation") or "none")
     evidence: list[dict[str, Any]] = []
-    if mode in {"remote", "hybrid"} and (not remote_modes or mode in remote_modes) and (
-        mode == "remote" or not city or (country and home_country and country == home_country)
-    ):
-        return 15, evidence, f"{mode.title()} mode matches your preferences."
-    if city and allowed and any(fold(item) in fold(city) or fold(city) in fold(item) for item in allowed):
-        return 15, evidence, f"{city} is in your preferred locations."
-    if city and not allowed:
-        return 12, evidence, "No location preference set; city is within reach."
-    if country and home_country and country == home_country:
-        return 10, evidence, "Same country as your profile."
-    if country and mode in {"onsite", "hybrid"} and relocation == "none":
+    kind = location_kind(job)
+    if kind == "israel":
+        if city and allowed and any(
+            fold(item) in fold(city) or fold(city) in fold(item) for item in allowed
+        ):
+            return 15, evidence, f"{city} is in your preferred locations."
+        return 13, evidence, "Role is in Israel, near your target market."
+    if kind == "foreign":
+        if mode == "remote":
+            evidence.append(
+                {
+                    "kind": "location",
+                    "polarity": "risk",
+                    "job_quote": job.get("location", ""),
+                    "explanation": "Remote role outside Israel may still require work authorization or timezone fit.",
+                    "weight": -6,
+                }
+            )
+            return 4, evidence, "Remote, but outside Israel."
         evidence.append(
             {
                 "kind": "location",
                 "polarity": "risk",
                 "job_quote": job.get("location", ""),
-                "explanation": f"On-site/hybrid in {country or 'another country'} while relocation is disabled.",
+                "explanation": "Role is outside Israel while relocation is disabled.",
                 "weight": -15,
             }
         )
         return 0, evidence, "Location conflicts with your relocation constraint."
-    if mode == "remote":
+    if mode == "remote" and (not remote_modes or mode in remote_modes):
         evidence.append(
             {
                 "kind": "location",
                 "polarity": "risk",
-                "job_quote": job.get("location", ""),
-                "explanation": "Remote role outside your country may still require work authorization or timezone fit.",
+                "job_quote": location_text,
+                "explanation": "Remote role with no clear country; confirm timezone and authorization.",
                 "weight": -4,
             }
         )
-        return 7, evidence, "Remote, but outside your stated locations."
+        return 7, evidence, "Remote, but location is not fully specified."
+    if not location_text.strip():
+        return 8, evidence, "Location is not specified."
     return 8, evidence, "Location is not fully specified."
 
 
@@ -451,8 +460,16 @@ def score_job(
         Component("authorization", "Authorization", 5, auth_awarded, auth_detail),
     ]
     potential = min(100, sum(component.awarded for component in components))
+    if role_awarded == 0:
+        potential = min(potential, 45)
+    if location_awarded == 0:
+        potential = min(potential, 45)
     must_have_pass = not missing_must
     ready = min(potential, 49) if not must_have_pass else potential
+    if role_awarded == 0:
+        ready = min(ready, 35)
+    if location_awarded == 0:
+        ready = min(ready, 35)
     blocked_reason = "; ".join(dict.fromkeys(blockers))
     if blocked_reason:
         verdict = "blocked"

@@ -41,6 +41,7 @@ from ...application.context import open_context
 from ...config import Settings, load_settings
 from ...domain.clock import utc_now
 from ...domain.errors import ScoutError
+from ...domain.matching.relevance import is_relevant_job
 from ...store.migrate import migration_status
 
 DIST = Path(__file__).resolve().parent / "static" / "dist"
@@ -418,8 +419,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return approval_service.cancel(ctx, approval_id, body.note)
 
     @app.get("/api/jobs")
-    def list_jobs(q: str = "", inbox_state: str = "", country: str = "", remote: str = "", limit: int = 50) -> dict[str, Any]:
-        items, total = ctx.jobs.list_jobs(q=q, inbox_state=inbox_state, country=country, remote=remote, limit=min(limit, 200))
+    def list_jobs(
+        q: str = "",
+        inbox_state: str = "",
+        country: str = "",
+        remote: str = "",
+        scope: str = "relevant",
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        fetch_limit = 500 if scope == "relevant" else min(limit, 200)
+        items, total = ctx.jobs.list_jobs(
+            q=q,
+            inbox_state=inbox_state,
+            country=country,
+            remote=remote,
+            limit=fetch_limit,
+        )
+        profile = ctx.profile.get() or {}
+        preferences = profile.get("preferences", {})
         result = []
         for job in items:
             match = ctx.matches.latest(str(job["id"]))
@@ -430,6 +447,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             job["source"] = {"name": origin.get("name") if origin else "manual", "mode": origin.get("mode") if origin else "manual"}
             result.append({**_job_api(job), "match": _match_api(match)})
+        if scope == "relevant":
+            result = [item for item in result if is_relevant_job(item, preferences)]
+            result.sort(
+                key=lambda item: (
+                    (item.get("match") or {}).get("score") or 0,
+                    item.get("posted_at") or "",
+                ),
+                reverse=True,
+            )
+            total = len(result)
+            result = result[: min(limit, 200)]
         return {"items": result, "total": total}
 
     @app.get("/api/jobs/{job_id}")

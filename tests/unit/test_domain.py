@@ -5,6 +5,7 @@ from scout.domain.approvals import content_hash, payload_hash, require_human
 from scout.domain.enums import ApplicationState
 from scout.domain.errors import Forbidden, StateError
 from scout.domain.matching.extract import extract_requirements
+from scout.domain.matching.relevance import is_relevant_job, location_kind, title_is_relevant
 from scout.domain.matching.score import find_fact_for_skill, score_job
 from scout.domain.normalize import detect_remote, parse_salary
 from scout.domain.tailoring.claims import validate_claim
@@ -90,6 +91,47 @@ def test_must_have_gap_caps_ready_score() -> None:
     assert result.must_have_pass is False
     assert result.score <= 49
     assert result.potential >= result.score
+
+
+def test_relevance_rejects_wrong_role_and_foreign_location() -> None:
+    assert title_is_relevant("Senior Data Scientist")
+    assert title_is_relevant("Machine Learning Engineer")
+    assert not title_is_relevant("Executive Assistant")
+    assert not title_is_relevant("Account Executive")
+    israel = {"title": "Machine Learning Engineer", "location": "Tel Aviv, Israel", "city": "Tel Aviv"}
+    foreign = {"title": "Executive Assistant", "location": "New York", "city": "New York"}
+    assert location_kind(israel) == "israel"
+    assert location_kind(foreign) == "foreign"
+    assert is_relevant_job(israel)
+    assert not is_relevant_job(foreign)
+
+
+def test_irrelevant_role_is_capped_even_with_good_components() -> None:
+    job = {
+        "id": "job_wrong",
+        "title": "Executive Assistant",
+        "company": "Acme",
+        "city": "New York",
+        "location": "New York",
+        "country": "IL",
+        "remote_mode": "hybrid",
+        "seniority": "senior",
+        "description_text": "Support the leadership team.",
+        "visa_sponsorship": "unknown",
+    }
+    profile = {
+        "profile": {"country": "IL"},
+        "preferences": {
+            "target_roles": ["Machine Learning Engineer"],
+            "seniority": ["senior"],
+            "locations": ["Petah Tikva"],
+            "remote_modes": ["hybrid"],
+        },
+        "constraints": {"work_authorization": ["IL"], "relocation": "none"},
+    }
+    result = score_job(job, [], [], profile)
+    assert result.score <= 35
+    assert result.verdict in {"poor", "blocked"}
 
 
 def test_claim_number_validation_rejects_fabrication() -> None:

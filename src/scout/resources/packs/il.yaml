@@ -153,7 +153,7 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: payoneer
@@ -173,7 +173,7 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: catonetworks
@@ -183,7 +183,7 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: via
@@ -193,7 +193,7 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: fireblocks
@@ -203,7 +203,7 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: bigid
@@ -213,7 +213,7 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: island
@@ -253,10 +253,41 @@ sources:
     adapter: greenhouse
     mode: api
     compliance: allowed
-    enabled: false
+    enabled: true
     country_codes: [IL]
     config:
       board_token: yotpo
+    notes: "Curated public Greenhouse board; verified Israel roles."
+
+  - slug: greenhouse-jfrog
+    name: JFrog
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: jfrog
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-forter
+    name: Forter
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: forter
+    notes: "Curated public Greenhouse board; verified Israel roles."
+  - slug: greenhouse-pagaya
+    name: Pagaya
+    adapter: greenhouse
+    mode: api
+    compliance: allowed
+    enabled: true
+    country_codes: [IL]
+    config:
+      board_token: pagaya
     notes: "Curated public Greenhouse board; verified Israel roles."
 
   - slug: linkedin

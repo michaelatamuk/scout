@@ -10,11 +10,12 @@ export function JobsView() {
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
   const [remote, setRemote] = useState("");
+  const [scope, setScope] = useState("relevant");
   const [url, setUrl] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const jobs = useQuery<{ items: Job[]; total: number }>({
-    queryKey: ["jobs", q, remote],
-    queryFn: () => api.get(`/api/jobs?q=${encodeURIComponent(q)}&remote=${encodeURIComponent(remote)}&limit=100`),
+    queryKey: ["jobs", q, remote, scope],
+    queryFn: () => api.get(`/api/jobs?q=${encodeURIComponent(q)}&remote=${encodeURIComponent(remote)}&scope=${encodeURIComponent(scope)}&limit=100`),
   });
   const importJob = useMutation({
     mutationFn: () => api.post("/api/jobs/import", { url }),
@@ -45,7 +46,8 @@ export function JobsView() {
         <div className="row wrap">
           <div className="field grow"><label>Search</label><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, company, skill" /></div>
           <div className="field"><label>Mode</label><select value={remote} onChange={(e) => setRemote(e.target.value)}><option value="">Any</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option><option value="onsite">On-site</option></select></div>
-          <div className="small muted" style={{ alignSelf: "end", paddingBottom: 9 }}>{jobs.data?.total ?? 0} jobs</div>
+          <div className="field"><label>View</label><select value={scope} onChange={(e) => setScope(e.target.value)}><option value="relevant">Relevant to me</option><option value="all">All jobs</option></select></div>
+          <div className="small muted" style={{ alignSelf: "end", paddingBottom: 9 }}>{jobs.data?.total ?? 0} {scope === "relevant" ? "relevant" : "total"} roles</div>
         </div>
       </div>
 
