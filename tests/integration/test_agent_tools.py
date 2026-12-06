@@ -50,6 +50,36 @@ def test_tools_build_and_read(demo_ctx) -> None:
     assert missions["data"]
 
 
+def test_missions_tool_resolves_this_mission(demo_ctx) -> None:
+    mission = mission_service.create(
+        demo_ctx,
+        type="market_scan",
+        title="Resolve this",
+        goal="Read the current mission.",
+        created_by="user",
+    )
+    run = demo_ctx.agent.create_run(
+        kind="mission_step",
+        goal="test",
+        mission_id=mission["id"],
+        session_id="test",
+        model_provider="DeepSeek",
+        model_name="deepseek-v4-flash",
+        prompt_version="1",
+    )
+    ctx = RunContext(
+        app=demo_ctx,
+        run_id=run["id"],
+        kind="mission_step",
+        goal="test",
+        mission_id=mission["id"],
+    )
+    tools = {tool.card.name: tool for tool in build_tools(ctx)}
+    result = asyncio.run(tools["missions"].invoke({"action": "get", "mission_id": "this"}))
+    assert result["ok"] is True
+    assert result["data"]["id"] == mission["id"]
+
+
 def test_assisted_source_search_by_slug(demo_ctx) -> None:
     from scout.agent.context import RunContext
     from scout.agent.tools import build_tools

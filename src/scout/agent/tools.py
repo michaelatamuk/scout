@@ -146,6 +146,12 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
         )
     )
 
+    def mission_ref(value: Any) -> str:
+        text = str(value or "").strip()
+        if not text or text.lower() in {"this", "current", "this mission", "the mission"}:
+            return run.mission_id
+        return text
+
     def missions(**kwargs: Any) -> dict[str, Any]:
         action = str(kwargs.get("action") or "list")
         if action == "list":
@@ -154,7 +160,10 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 [{"id": item["id"], "type": item["type"], "title": item["title"], "status": item["status"], "priority": item["priority"], "steps": item.get("step_counts", {})} for item in items]
             )
         if action == "get":
-            mission = mission_service.get(app, str(kwargs["mission_id"]))
+            mission_id = mission_ref(kwargs.get("mission_id"))
+            if not mission_id:
+                return {"ok": False, "error": {"code": "validation_error", "message": "mission_id is required"}}
+            mission = mission_service.get(app, mission_id)
             return _ok(mission, [_cite("mission", str(mission["id"]), mission.get("goal", ""))])
         if action == "create":
             mission = mission_service.create(
@@ -197,11 +206,17 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
             )
             return _ok(mission, [_cite("job", str(job["id"]), str(job.get("title") or ""))])
         if action == "update":
+            mission_id = mission_ref(kwargs.get("mission_id"))
+            if not mission_id:
+                return {"ok": False, "error": {"code": "validation_error", "message": "mission_id is required"}}
             fields: dict[str, Any] = {key: kwargs[key] for key in ("status", "priority", "next_review_at") if key in kwargs}
-            mission = mission_service.update(app, str(kwargs["mission_id"]), fields)
+            mission = mission_service.update(app, mission_id, fields)
             return _ok(mission)
         if action == "plan":
-            mission = mission_service.set_plan(app, str(kwargs["mission_id"]), list(kwargs.get("steps") or []))
+            mission_id = mission_ref(kwargs.get("mission_id"))
+            if not mission_id:
+                return {"ok": False, "error": {"code": "validation_error", "message": "mission_id is required"}}
+            mission = mission_service.set_plan(app, mission_id, list(kwargs.get("steps") or []))
             return _ok(mission)
         return {"ok": False, "error": {"code": "validation_error", "message": f"Unknown missions action: {action}"}}
 
