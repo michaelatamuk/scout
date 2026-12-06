@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..domain.clock import day_key, utc_now
@@ -128,10 +129,48 @@ def get(ctx: Context, mission_id: str) -> dict[str, Any]:
         messages = ctx.agent.messages(str(run["id"]), visible_only=True)
         for message in reversed(messages):
             if message.get("role") == "assistant" and str(message.get("content") or "").strip():
+                content = str(message["content"])
+                jobs: list[dict[str, Any]] = []
+                for job_id in dict.fromkeys(re.findall(r"job_[A-Za-z0-9]+", content)):
+                    job = ctx.jobs.get_job(job_id)
+                    if job is None:
+                        continue
+                    match = ctx.matches.latest(job_id) or {}
+                    requirements = {
+                        str(item.get("id")): item for item in ctx.jobs.list_requirements(job_id)
+                    }
+                    strengths: list[str] = []
+                    gaps: list[str] = []
+                    for evidence in match.get("evidence") or []:
+                        requirement = requirements.get(str(evidence.get("requirement_id"))) or {}
+                        skill = str(requirement.get("skill") or "").replace("_", " ").strip()
+                        if not skill:
+                            continue
+                        target = strengths if evidence.get("polarity") == "support" else gaps
+                        if skill not in target:
+                            target.append(skill)
+                    jobs.append(
+                        {
+                            "id": job["id"],
+                            "title": job.get("title"),
+                            "company": job.get("company"),
+                            "location": job.get("location"),
+                            "remote_mode": job.get("remote_mode"),
+                            "url": job.get("url"),
+                            "score": match.get("score"),
+                            "verdict": match.get("verdict"),
+                            "summary": match.get("summary"),
+                            "strengths": strengths[:4],
+                            "gaps": gaps[:4],
+                        }
+                    )
+                    if len(jobs) >= 3:
+                        break
                 outcome = {
                     "run_id": run["id"],
-                    "content": str(message["content"]),
+                    "content": content,
                     "finished_at": run.get("finished_at"),
+                    "jobs": jobs,
                 }
                 break
         if outcome:

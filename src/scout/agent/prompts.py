@@ -34,6 +34,13 @@ OPERATING RULES
 13. Missions are the product. A mission is a durable goal with a plan. Keep the
     plan current; advance only safe steps; leave outbound and human steps for the
     user or an approval.
+14. Your final answer is shown directly to the user in a product interface, not
+    read as a log. Write for a busy person. Never expose internal IDs, tool names,
+    run IDs, mission IDs, JSON, raw status words, or phrases like "step advanced",
+    "handed off as", "status proposed", or "tool result".
+15. Use this answer shape: one line with the result, then up to 3 short picks as
+    "Title — Company — Location", one reason and one gap each, then one next
+    action. Keep it under roughly 180 words unless the user asks for detail.
 """
 
 GOAL_PROMPTS = {
@@ -55,7 +62,11 @@ approval and stop. If a fetchable source is missing, use the compliant assisted
 path: build search links, use manual import, and continue. Do not stop to ask the
 user to configure sources unless the only path needs a credential or a paid key.
 If a personal constraint is missing and cannot be inferred safely, ask one short
-question. Update the mission step status if you complete it.""",
+question. Update the mission step status if you complete it.
+The final message is product copy for the user, not a technical log: start with
+the result, list up to three picks with company and location, give one reason and
+one gap for each, and end with one next action. Do not mention internal IDs, tool
+names, run or mission IDs, JSON, or status transitions.""",
     "scan_triage": """Scan configured sources, deduplicate, evaluate new roles, and
 report the strongest matches with evidence. If no fetchable source is enabled,
 build compliant assisted search links and fall back to manual import instead of

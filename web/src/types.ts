@@ -10,7 +10,7 @@ export type Mission = {
   step_counts?: Record<string, number>;
   next_action?: MissionStep | null;
   runs?: AgentRun[];
-  outcome?: { run_id: string; content: string; finished_at?: string } | null;
+  outcome?: { run_id: string; content: string; finished_at?: string; jobs?: any[] } | null;
   links?: any[];
   artifacts?: any[];
   events?: any[];

@@ -67,12 +67,16 @@ def test_mission_outcome_surfaces_the_last_answer(demo_ctx) -> None:
         model_name="deepseek-v4-flash",
         prompt_version="1",
     )
+    items, _total = demo_ctx.jobs.list_jobs()
+    job_id = items[0]["id"]
+    content = f"Three roles found. Primary: {job_id}"
     demo_ctx.agent.start_run(run["id"])
-    demo_ctx.agent.add_message(run["id"], role="assistant", content="Three roles found.", visible=True)
-    demo_ctx.agent.finish_run(run["id"], status="succeeded", summary="Three roles found.")
+    demo_ctx.agent.add_message(run["id"], role="assistant", content=content, visible=True)
+    demo_ctx.agent.finish_run(run["id"], status="succeeded", summary=content)
     detail = mission_service.get(demo_ctx, mission["id"])
-    assert detail["outcome"]["content"] == "Three roles found."
+    assert detail["outcome"]["content"] == content
     assert detail["outcome"]["run_id"] == run["id"]
+    assert detail["outcome"]["jobs"][0]["id"] == job_id
 
 
 def test_child_mission_is_linked_to_its_parent(demo_ctx) -> None:

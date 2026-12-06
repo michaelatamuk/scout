@@ -148,7 +148,50 @@ export function MissionView({ id }: { id: string }) {
       {m.outcome && (
         <section className="card soft" style={{ marginBottom: 18 }}>
           <SectionHead eyebrow="Outcome" title="What Scout found" aside={<Button variant="quiet" href={`/agent/${m.outcome.run_id}`}>Full run</Button>} />
-          <Markdown text={m.outcome.content} />
+          {(m.outcome.jobs || []).length > 0 ? (
+            <div className="stack" style={{ gap: 10 }}>
+              <p className="small muted" style={{ margin: 0 }}>
+                Scout found {(m.outcome.jobs || []).length} roles. The first is the recommended starting point.
+              </p>
+              {(m.outcome.jobs || []).map((job: any, index: number) => (
+                <div key={job.id} className="card" style={{ boxShadow: "none", margin: 0 }}>
+                  <div className="between">
+                    <div>
+                      <div className="row wrap" style={{ marginBottom: 3 }}>
+                        <Pill tone={index === 0 ? "good" : ""}>{index === 0 ? "Primary pick" : `Option ${index + 1}`}</Pill>
+                        <strong>{job.title}</strong>
+                      </div>
+                      <div className="small muted">{job.company} · {job.location || "location not stated"}{job.remote_mode ? ` · ${job.remote_mode}` : ""}</div>
+                    </div>
+                    <div className="right">
+                      <strong>{job.score ?? "—"}</strong>
+                      <div className="small muted">{job.verdict || "unrated"}</div>
+                    </div>
+                  </div>
+                  {((job.strengths || []).length > 0 || (job.gaps || []).length > 0) && (
+                    <div className="stack small" style={{ gap: 5, marginTop: 8 }}>
+                      {(job.strengths || []).length > 0 && (
+                        <div className="row wrap"><span className="muted">Strong:</span>{(job.strengths || []).map((item: string) => <Pill tone="good" key={item}>{item}</Pill>)}</div>
+                      )}
+                      {(job.gaps || []).length > 0 && (
+                        <div className="row wrap"><span className="muted">Gaps:</span>{(job.gaps || []).map((item: string) => <Pill key={item}>{item}</Pill>)}</div>
+                      )}
+                    </div>
+                  )}
+                  <div className="actions" style={{ marginTop: 8 }}>
+                    <Button variant="quiet" href={`/jobs/${job.id}`}>Open role</Button>
+                    {job.url && <a className="btn btn-quiet" href={job.url} target="_blank" rel="noreferrer noopener">Posting ↗</a>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No structured roles were found in this outcome.</p>
+          )}
+          <details style={{ marginTop: 12 }}>
+            <summary className="small muted">Full analysis</summary>
+            <Markdown text={m.outcome.content} />
+          </details>
         </section>
       )}
 
