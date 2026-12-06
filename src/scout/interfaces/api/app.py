@@ -437,18 +437,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         profile = ctx.profile.get() or {}
         preferences = profile.get("preferences", {})
-        result = []
+        candidates = []
         for job in items:
+            payload = _job_api(job)
+            if scope == "relevant" and not is_relevant_job(payload, preferences):
+                continue
+            candidates.append((job, payload))
+        result = []
+        for job, payload in candidates:
             match = ctx.matches.latest(str(job["id"]))
             origin = ctx.db.query_one(
                 "SELECT s.name, s.mode FROM job_origins o JOIN job_sources s ON s.id = o.source_id "
                 "WHERE o.job_id = ? ORDER BY o.last_seen_at DESC LIMIT 1",
                 (job["id"],),
             )
-            job["source"] = {"name": origin.get("name") if origin else "manual", "mode": origin.get("mode") if origin else "manual"}
-            result.append({**_job_api(job), "match": _match_api(match)})
+            source = {"name": origin.get("name") if origin else "manual", "mode": origin.get("mode") if origin else "manual"}
+            result.append({**payload, "source": source, "match": _match_api(match)})
         if scope == "relevant":
-            result = [item for item in result if is_relevant_job(item, preferences)]
             result.sort(
                 key=lambda item: (
                     (item.get("match") or {}).get("score") or 0,
