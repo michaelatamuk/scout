@@ -7,7 +7,7 @@ from scout.domain.errors import Forbidden, StateError
 from scout.domain.matching.extract import extract_requirements
 from scout.domain.matching.relevance import is_relevant_job, location_kind, title_is_relevant
 from scout.domain.matching.score import find_fact_for_skill, score_job
-from scout.domain.normalize import detect_remote, parse_salary
+from scout.domain.normalize import detect_remote, detect_seniority, parse_salary
 from scout.domain.tailoring.claims import validate_claim
 from scout.domain.text import canonical_job_key, fold, normalize_text
 from scout.domain.urls import assert_public_url
@@ -91,6 +91,40 @@ def test_must_have_gap_caps_ready_score() -> None:
     assert result.must_have_pass is False
     assert result.score <= 49
     assert result.potential >= result.score
+
+
+def test_no_salary_floor_is_neutral_not_full_marks() -> None:
+    job = {
+        "id": "job_salary",
+        "title": "Senior Backend Engineer",
+        "company": "Acme",
+        "city": "Tel Aviv",
+        "country": "IL",
+        "remote_mode": "hybrid",
+        "seniority": "senior",
+        "description_text": "Python services.",
+        "visa_sponsorship": "unknown",
+    }
+    profile = {
+        "profile": {"country": "IL"},
+        "preferences": {
+            "target_roles": ["Backend Engineer"],
+            "seniority": ["senior"],
+            "locations": ["Tel Aviv"],
+            "remote_modes": ["hybrid"],
+        },
+        "constraints": {"work_authorization": ["IL"], "relocation": "none"},
+    }
+    result = score_job(job, [], [], profile)
+    salary = next(item for item in result.components if item.key == "salary")
+    assert salary.awarded == 5
+    assert "neutral" in salary.detail
+
+
+def test_seniority_does_not_match_inside_words() -> None:
+    assert detect_seniority("Senior Data Engineer", "work with internal teams") == "senior"
+    assert detect_seniority("Data Engineer", "internal platform teams") == "unknown"
+    assert detect_seniority("Engineering Intern") == "intern"
 
 
 def test_relevance_rejects_wrong_role_and_foreign_location() -> None:

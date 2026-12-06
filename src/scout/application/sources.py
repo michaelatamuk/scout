@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,104 @@ def pack_for(country: str = "", pack_id: str = "") -> dict[str, Any]:
         if country and country in (pack.get("countries") or []):
             return pack
     return {}
+
+
+def follow_company(ctx: Context, company: str, http: Any | None = None) -> dict[str, Any]:
+    """Find a public Greenhouse or Lever board for a company name.
+
+    LinkedIn is not scraped. This lets the user name the companies they care
+    about and move discovery to the company's own public ATS.
+    """
+    name = " ".join(str(company or "").split()).strip()
+    if len(name) < 2:
+        raise Validation("Enter a company name.")
+    compact = re.sub(r"[^a-z0-9]+", "", name.lower())
+    hyphenated = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    tokens = list(dict.fromkeys(token for token in (compact, hyphenated) if token))
+    client = http or HttpClient(ctx.settings)
+    try:
+        for token in tokens:
+            try:
+                data = client.get_json(
+                    f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs",
+                    params={"content": "false"},
+                )
+                jobs = (data or {}).get("jobs") if isinstance(data, dict) else None
+                if isinstance(jobs, list):
+                    available = len(jobs)
+                    if available:
+                        return _create_followed_source(
+                            ctx,
+                            name=name,
+                            adapter="greenhouse",
+                            token=token,
+                            available=available,
+                        )
+            except Exception:
+                pass
+            try:
+                data = client.get_json(
+                    f"https://api.lever.co/v0/postings/{token}",
+                    params={"mode": "json"},
+                )
+                if isinstance(data, list) and data:
+                    return _create_followed_source(
+                        ctx,
+                        name=name,
+                        adapter="lever",
+                        token=token,
+                        available=len(data),
+                    )
+            except Exception:
+                pass
+    finally:
+        if http is None:
+            client.close()
+    return {
+        "found": False,
+        "message": f"No public Greenhouse or Lever board found for {name}. Paste a job URL or add the board manually.",
+    }
+
+
+def _create_followed_source(
+    ctx: Context,
+    *,
+    name: str,
+    adapter: str,
+    token: str,
+    available: int,
+) -> dict[str, Any]:
+    slug = f"{adapter}-{token}"
+    existing = ctx.jobs.get_source_by_slug(slug)
+    if existing is not None:
+        return {
+            "found": True,
+            "existing": True,
+            "available_jobs": available,
+            "source": source_view(existing),
+        }
+    source = ctx.jobs.create_source(
+        {
+            "slug": slug,
+            "name": name,
+            "adapter": adapter,
+            "mode": "api",
+            "compliance": "allowed",
+            "enabled": True,
+            "pack": "il",
+            "country_codes": ["IL"],
+            "config": {"board_token": token} if adapter == "greenhouse" else {"site": token},
+            "notes": f"Added from a company name; public {adapter.title()} board.",
+            "health": "ok",
+        }
+    )
+    ctx.audit("source.followed", "source", str(source["id"]), f"Followed {name}")
+    return {
+        "found": True,
+        "existing": False,
+        "available_jobs": available,
+        "source": source_view(source),
+    }
 
 
 def ensure_registry(ctx: Context) -> None:

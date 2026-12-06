@@ -170,15 +170,32 @@ export function JobView({ id }: { id: string }) {
         <aside className="stack">
           <section className="card">
             <SectionHead eyebrow="Why this score" title="Components" />
+            <p className="small muted" style={{ marginTop: -4 }}>Skills is 35 of 100 points. It checks how many posting requirements your confirmed facts support. The rest is experience, location, salary, language and authorization.</p>
             <div className="bars">
               {(m?.components || []).map((component) => (
-                <div className="bar-row" key={component.key}>
-                  <span>{component.label}</span>
-                  <span className="bar"><i style={{ width: `${Math.round(100 * component.awarded / Math.max(1, component.max))}%` }} /></span>
-                  <strong>{component.awarded}/{component.max}</strong>
+                <div key={component.key} style={{ marginBottom: 10 }}>
+                  <div className="bar-row">
+                    <span>{component.label}</span>
+                    <span className="bar"><i style={{ width: `${Math.round(100 * component.awarded / Math.max(1, component.max))}%` }} /></span>
+                    <strong>{component.awarded}/{component.max}</strong>
+                  </div>
+                  {component.detail && <div className="small muted" style={{ marginTop: 2 }}>{component.detail}</div>}
+                  {component.key === "skills" && component.awarded < 12 && <a className="small" href={href("/profile")}>Add confirmed skills in Profile →</a>}
+                  {component.key === "role" && <a className="small" href={href("/profile")}>Edit target roles →</a>}
+                  {component.key === "authorization" && <a className="small" href={href("/profile")}>Set work authorization →</a>}
+                  {component.key === "salary" && <a className="small" href={href("/profile")}>Set salary floor →</a>}
                 </div>
               ))}
             </div>
+            <div className="between small" style={{ marginTop: 6 }}>
+              <span className="muted">Ready score</span>
+              <strong>{m?.score ?? 0} / 100</strong>
+            </div>
+            {(() => {
+              const skills = (m?.components || []).find((item: any) => item.key === "skills");
+              if (!skills || skills.awarded >= 12) return null;
+              return <p className="small" style={{ marginBottom: 0 }}>Only {skills.awarded}/35 comes from skills. The rest is location, seniority and salary — not evidence that you can do the job.</p>;
+            })()}
           </section>
           <section className="card">
             <SectionHead eyebrow="Posting" title="Source" />

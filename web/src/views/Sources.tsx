@@ -22,6 +22,7 @@ export function SourcesView() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("backend engineer");
   const [location, setLocation] = useState("Tel Aviv");
+  const [company, setCompany] = useState("");
   const [notice, setNotice] = useState("");
   const sources = useQuery<{ items: Source[] }>({ queryKey: ["sources"], queryFn: () => api.get("/api/sources") });
   const packs = useQuery<{ items: any[] }>({ queryKey: ["packs"], queryFn: () => api.get("/api/sources/packs") });
@@ -32,6 +33,19 @@ export function SourcesView() {
   const enable = useMutation({
     mutationFn: (id: string) => api.patch(`/api/sources/${id}`, { enabled: true }),
     onSuccess: () => { setNotice("Source enabled. It will be scheduled on the next worker tick."); queryClient.invalidateQueries(); },
+  });
+  const follow = useMutation({
+    mutationFn: () => api.post<any>("/api/sources/follow", { company }),
+    onSuccess: (data) => {
+      setCompany("");
+      queryClient.invalidateQueries();
+      if (data.found) {
+        setNotice(`Added ${data.source.name}. Starting the first scan.`);
+        scan.mutate(data.source.id);
+      } else {
+        setNotice(data.message || "No public board found.");
+      }
+    },
   });
   const link = useMutation({
     mutationFn: (id: string) => api.post<{ url: string }>(`/api/sources/${id}/search-link`, { query, location }),
@@ -58,7 +72,7 @@ export function SourcesView() {
         <Button variant="ghost" href="/agent"><Icon name="spark" size={16} /> Ask Scout to repair coverage</Button>
       </div>
       {notice && <div className="card soft" style={{ marginBottom: 12 }}><span className="small">{notice}</span></div>}
-      <InlineError error={scan.error || link.error || enable.error} />
+      <InlineError error={scan.error || link.error || enable.error || follow.error} />
 
       <div className="stat-strip" style={{ marginBottom: 16 }}>
         <div className="stat"><strong>{scheduled}</strong><span>scheduled company boards</span></div>
@@ -71,6 +85,15 @@ export function SourcesView() {
           <Icon name="alert" size={16} />
           <span className="small">LinkedIn is not missing by accident. Scout cannot crawl, log in, or automate LinkedIn or Indeed; those sources are assisted and store only what you paste.</span>
         </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <SectionHead eyebrow="Expand coverage" title="Follow a company" aside={<span className="small muted">Public ATS only</span>} />
+        <div className="row wrap">
+          <div className="field grow"><label>Company name</label><input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. JFrog, Forter, Pagaya" /></div>
+          <Button variant="primary" onClick={() => follow.mutate()} disabled={!company.trim() || follow.isPending}>{follow.isPending ? "Looking…" : "Find board"}</Button>
+        </div>
+        <p className="small muted" style={{ marginBottom: 0 }}>Scout checks the company's public Greenhouse or Lever board and schedules it. No LinkedIn scraping.</p>
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>

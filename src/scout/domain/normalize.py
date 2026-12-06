@@ -92,21 +92,29 @@ def detect_employment(text: str) -> str:
 
 def detect_seniority(title: str, text: str = "") -> str:
     combined = fold(f"{title} {text}")
-    if any(word in combined for word in ("intern", "internship", "התמחות")):
+
+    def has(phrases: tuple[str, ...]) -> bool:
+        return any(
+            re.search(rf"(?<!\w){re.escape(fold(phrase))}(?!\w)", combined)
+            for phrase in phrases
+            if phrase
+        )
+
+    if has(("intern", "internship", "התמחות")):
         return "intern"
-    if any(word in combined for word in ("principal", "distinguished")):
+    if has(("principal", "distinguished")):
         return "principal"
-    if any(word in combined for word in ("staff", "architect")):
+    if has(("staff", "architect")):
         return "staff"
-    if any(word in combined for word in ("director", "vp", "head of")):
+    if has(("director", "vp", "head of")):
         return "director"
-    if any(word in combined for word in ("engineering manager", "team lead", "tech lead", "lead ")):
+    if has(("engineering manager", "team lead", "tech lead", "lead")):
         return "lead"
-    if any(word in combined for word in ("senior", "sr.", "בכיר")):
+    if has(("senior", "sr.", "בכיר")):
         return "senior"
-    if any(word in combined for word in ("junior", "jr.", "graduate", "entry level")):
+    if has(("junior", "jr.", "graduate", "entry level")):
         return "junior"
-    if any(word in combined for word in ("mid-level", "mid level")):
+    if has(("mid-level", "mid level")):
         return "mid"
     return "unknown"
 

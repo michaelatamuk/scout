@@ -262,23 +262,28 @@ def _salary(
     floor = prefs.get("min_salary")
     expected_currency = str(prefs.get("salary_currency") or "")
     if floor is None:
-        return 10, [], "No salary floor set."
+        return 5, [], "No salary floor set; neutral, not a match signal."
     low = job.get("salary_min")
     high = job.get("salary_max")
     currency = str(job.get("salary_currency") or "")
     period = str(job.get("salary_period") or "")
-    if low is None and high is None:
-        return 6, [
+    plausible = True
+    if low is not None or high is not None:
+        values = [float(value) for value in (low, high) if value is not None]
+        if period in {"year", "month"} and values and max(values) < 1000:
+            plausible = False
+    if low is None and high is None or not plausible:
+        return 4, [
             {
                 "kind": "salary",
                 "polarity": "risk",
                 "job_quote": "",
-                "explanation": "The posting does not state a salary; confirm it meets your floor.",
+                "explanation": "The posting does not state a usable salary; confirm it meets your floor.",
                 "weight": -4,
             }
-        ], "Salary not stated."
+        ], "Salary is missing or unclear."
     if expected_currency and currency and currency != expected_currency:
-        return 6, [
+        return 4, [
             {
                 "kind": "salary",
                 "polarity": "risk",
@@ -460,9 +465,12 @@ def score_job(
         Component("authorization", "Authorization", 5, auth_awarded, auth_detail),
     ]
     potential = min(100, sum(component.awarded for component in components))
+    low_skill = bool(skill_requirements) and skills_awarded < 12
     if role_awarded == 0:
         potential = min(potential, 45)
     if location_awarded == 0:
+        potential = min(potential, 45)
+    if low_skill:
         potential = min(potential, 45)
     must_have_pass = not missing_must
     ready = min(potential, 49) if not must_have_pass else potential
@@ -470,6 +478,8 @@ def score_job(
         ready = min(ready, 35)
     if location_awarded == 0:
         ready = min(ready, 35)
+    if low_skill:
+        ready = min(ready, 44)
     blocked_reason = "; ".join(dict.fromkeys(blockers))
     if blocked_reason:
         verdict = "blocked"
@@ -497,6 +507,11 @@ def score_job(
             summary += f" Strong on {', '.join(support_skills[:2])}."
     elif support_skills:
         summary = f"Strong match on {', '.join(support_skills[:3])}."
+    elif skill_requirements:
+        summary = (
+            f"No skill evidence in your facts for {len(skill_requirements)} requirements. "
+            "The score comes mostly from location, seniority and salary, not from skills."
+        )
     else:
         summary = "No strong skill evidence found; review the posting manually."
     risks = [item for item in evidence if item.get("polarity") == "risk"]

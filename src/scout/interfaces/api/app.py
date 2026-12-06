@@ -127,6 +127,10 @@ class SearchLink(BaseModel):
     language: str = ""
 
 
+class FollowCompany(BaseModel):
+    company: str
+
+
 class SecretValue(BaseModel):
     value: str
 
@@ -599,6 +603,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.patch("/api/sources/{source_id}")
     def patch_source(source_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         return ctx.jobs.update_source(source_id, body)
+
+    @app.post("/api/sources/follow")
+    def follow_company(body: FollowCompany) -> dict[str, Any]:
+        return source_service.follow_company(ctx, body.company)
 
     @app.post("/api/sources/{source_id}/scan")
     def scan_source(source_id: str) -> dict[str, Any]:
