@@ -22,6 +22,33 @@ log = get("agent")
 
 SKILLS_DIR = __import__("pathlib").Path(__file__).resolve().parent / "skills"
 
+_AGENT_LOOP: asyncio.AbstractEventLoop | None = None
+_AGENT_LOOP_THREAD: threading.Thread | None = None
+_AGENT_LOOP_GUARD = threading.Lock()
+
+
+def _shared_agent_loop() -> asyncio.AbstractEventLoop:
+    """One event loop per process.
+
+    openjiuwen keeps a process-wide runner and model client. If the API and the
+    worker build their own loops, an async primitive created on one loop is
+    reused on another and the model call fails with "bound to a different event
+    loop". Every runtime must submit work to the same loop.
+    """
+    global _AGENT_LOOP, _AGENT_LOOP_THREAD
+    with _AGENT_LOOP_GUARD:
+        if _AGENT_LOOP is None or _AGENT_LOOP.is_closed():
+            loop = asyncio.new_event_loop()
+            thread = threading.Thread(
+                target=loop.run_forever,
+                name="scout-agent-loop",
+                daemon=True,
+            )
+            thread.start()
+            _AGENT_LOOP = loop
+            _AGENT_LOOP_THREAD = thread
+        return _AGENT_LOOP
+
 
 @dataclass
 class RuntimeResult:
@@ -40,13 +67,7 @@ class OpenJiuwenRuntime:
         self._agents: dict[str, Any] = {}
         self._advancing: set[str] = set()
         self._lock = threading.RLock()
-        self._loop = asyncio.new_event_loop()
-        self._loop_thread = threading.Thread(
-            target=self._loop.run_forever,
-            name="scout-agent-loop",
-            daemon=True,
-        )
-        self._loop_thread.start()
+        self._loop = _shared_agent_loop()
 
     def _submit(self, coro: Any) -> Any:
         return asyncio.run_coroutine_threadsafe(coro, self._loop)

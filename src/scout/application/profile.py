@@ -21,6 +21,22 @@ _EXP_HEADING = {"experience", "work experience", "employment", "ניסיון"}
 _EDU_HEADING = {"education", "השכלה"}
 
 
+_CONTACT_HEADINGS = {
+    "contact",
+    "contact details",
+    "personal details",
+    "profile",
+    "resume",
+    "cv",
+    "curriculum vitae",
+}
+_PHONE_RE = re.compile(r"\+?\d[\d\s().-]{6,}\d")
+_DATE_RANGE_RE = re.compile(
+    r"^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?\d{4}\s*[-\u2013\u2014]",
+    re.IGNORECASE,
+)
+
+
 def _safe_filename(name: str) -> str:
     return "".join(ch for ch in name if ch.isalnum() or ch in {"-", "_", "."})[-120:] or "document"
 
@@ -214,7 +230,12 @@ def _seniority(title: str) -> str:
 def _looks_like_name(line: str) -> bool:
     if not 2 <= len(line) <= 60:
         return False
-    if any(token in line.lower() for token in ("@", "http", "www.", "engineer", "developer", "manager", "designer", "analyst", "scientist", "consultant", "director", "architect", "specialist", "summary", "experience", "skills", "education", "curriculum")):
+    lower = line.lower().strip(": ")
+    if lower in _CONTACT_HEADINGS or _PHONE_RE.search(line):
+        return False
+    if "@" in line or "http" in lower or "www." in lower:
+        return False
+    if any(token in lower for token in ("engineer", "developer", "manager", "designer", "analyst", "scientist", "consultant", "director", "architect", "specialist", "summary", "experience", "skills", "education", "curriculum")):
         return False
     if any(char.isdigit() for char in line):
         return False
@@ -224,9 +245,12 @@ def _looks_like_name(line: str) -> bool:
 def _looks_like_headline(line: str) -> bool:
     if not 3 <= len(line) <= 120:
         return False
-    if any(token in line.lower() for token in ("@", "http", "www.", "curriculum", "summary", "experience", "skills", "education")):
+    lower = line.lower().strip(": ")
+    if lower in _CONTACT_HEADINGS or _PHONE_RE.search(line) or _DATE_RANGE_RE.match(line):
         return False
-    return line.lower().strip(":") not in _SKILL_HEADINGS | _EXP_HEADING | _EDU_HEADING
+    if any(token in lower for token in ("@", "http", "www.", "curriculum", "summary", "experience", "skills", "education")):
+        return False
+    return lower not in _SKILL_HEADINGS | _EXP_HEADING | _EDU_HEADING
 
 
 def _infer_identity(text: str, proposals: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -245,8 +269,9 @@ def _infer_identity(text: str, proposals: list[dict[str, Any]]) -> tuple[dict[st
             break
     if not headline:
         for proposal in proposals:
-            if proposal.get("kind") == "experience" and proposal.get("title"):
-                headline = str(proposal["title"])
+            title = str(proposal.get("title") or "")
+            if proposal.get("kind") == "experience" and title and _looks_like_headline(title):
+                headline = title
                 break
     location = ""
     for line in lines[:20]:

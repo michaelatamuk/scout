@@ -76,9 +76,14 @@ def test_application_plan_marks_human_submit_step(demo_ctx) -> None:
     assert any(owner == "human" and "human" in title.lower() for title, owner in owners)
 
 
-def test_worker_once_with_demo(demo_ctx) -> None:
-    from scout.worker.runtime import WorkerRuntime
+def test_worker_once_with_demo(demo_ctx, monkeypatch) -> None:
+    from scout.worker import runtime as worker_runtime
 
-    worker = WorkerRuntime(demo_ctx, holder="test-worker")
+    monkeypatch.setattr(
+        worker_runtime,
+        "scan_all",
+        lambda *_args, **_kwargs: {"ok": True, "created": 0, "jobs": 0},
+    )
+    worker = worker_runtime.WorkerRuntime(demo_ctx, holder="test-worker")
     result = worker.run_once()
     assert result["ok"] is True

@@ -94,6 +94,22 @@ def test_profile_import_text_and_accept(settings, ctx) -> None:
     assert len(accepted.json()["facts"]) > 0
 
 
+def test_contact_block_is_not_a_name_or_role() -> None:
+    from scout.application.profile import _infer_identity
+
+    profile, preferences = _infer_identity(
+        "Contact\n+972-52-6888171 (Mobile)\nmishat@gmail.com\nwww.linkedin.com/in/programishka\nTop Skills\nData Science\n",
+        [],
+    )
+    assert profile["full_name"] != "Contact"
+    assert "+972" not in profile["headline"]
+    roles = [
+        item.get("title", "") if isinstance(item, dict) else str(item)
+        for item in preferences["target_roles"]
+    ]
+    assert all("+972" not in role for role in roles)
+
+
 def test_secret_is_masked(settings, ctx) -> None:
     client = client_for(settings, ctx)
     stored = client.put("/api/settings/secrets/llm_api_key", json={"value": "sk-test-123456"}, headers={"X-Scout-Client": "web"})
