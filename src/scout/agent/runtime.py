@@ -98,7 +98,23 @@ class OpenJiuwenRuntime:
     async def _build(self, run: dict[str, Any], run_ctx: RunContext) -> Any:
         from openjiuwen.core.runner import Runner
         from openjiuwen.core.single_agent import AgentCard, ReActAgent, ReActAgentConfig
+        from openjiuwen.core.single_agent.rail.base import AgentRail
         from openjiuwen.harness.rails import AskUserRail, ConfirmInterruptRail
+
+        class _UsageRail(AgentRail):
+            """Sum usage across every model call in one agent run."""
+
+            def __init__(self) -> None:
+                self.input_tokens = 0
+                self.output_tokens = 0
+
+            async def after_model_call(self, ctx: Any) -> None:
+                response = getattr(ctx.inputs, "response", None)
+                usage = getattr(response, "usage_metadata", None)
+                if usage is None:
+                    return
+                self.input_tokens += int(getattr(usage, "input_tokens", 0) or 0)
+                self.output_tokens += int(getattr(usage, "output_tokens", 0) or 0)
 
         model = self._model_config()
         agent = ReActAgent(
@@ -132,8 +148,11 @@ class OpenJiuwenRuntime:
         for tool in build_tools(run_ctx):
             Runner.resource_mgr.add_tool(tool)
             agent.ability_manager.add(tool.card)
+        usage_rail = _UsageRail()
+        agent._scout_usage = usage_rail
         await agent.register_rail(ConfirmInterruptRail(tool_names=sorted(OUTBOUND_TOOLS)))
         await agent.register_rail(AskUserRail())
+        await agent.register_rail(usage_rail)
         with self._lock:
             self._agents[run["id"]] = agent
         return agent
@@ -238,6 +257,12 @@ class OpenJiuwenRuntime:
         if isinstance(usage, dict):
             token_input = int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
             token_output = int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
+        with self._lock:
+            agent = self._agents.get(run_id)
+        usage_rail = getattr(agent, "_scout_usage", None) if agent is not None else None
+        if usage_rail is not None:
+            token_input = max(token_input, int(getattr(usage_rail, "input_tokens", 0) or 0))
+            token_output = max(token_output, int(getattr(usage_rail, "output_tokens", 0) or 0))
         self.app.agent.add_message(run_id, role="assistant", content=output, visible=True)
         self.app.agent.finish_run(
             run_id,

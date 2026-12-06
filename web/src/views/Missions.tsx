@@ -158,10 +158,12 @@ export function MissionView({ id }: { id: string }) {
                     <div className="step-note">{step.status === "running" ? "Running now" : step.status === "waiting" ? "Waiting for you" : step.owner === "human" ? "Needs you" : step.agent_run_id ? "Agent run" : "Queued"}{step.due_at ? ` · ${date(step.due_at)}` : ""}</div>
                   </div>
                   <div className="row">
-                    {step.status === "running" && step.agent_run_id && <Button variant="quiet" href={`/agent/${step.agent_run_id}`}>View run</Button>}
-                    {step.status === "waiting" && step.agent_run_id && <Button variant="quiet" href={`/agent/${step.agent_run_id}`}>View run</Button>}
+                    {step.agent_run_id && ["done", "running", "waiting"].includes(step.status) && <Button variant="quiet" href={`/agent/${step.agent_run_id}`}>View run</Button>}
                     {["pending", "failed"].includes(step.status) && step.owner === "human" && <Button variant="quiet" onClick={() => complete.mutate(step.id)}>Mark done</Button>}
-                    {["pending", "failed"].includes(step.status) && step.owner === "agent" && <Button variant="quiet" onClick={() => run.mutate(step.id)}>Run</Button>}
+                    {["pending", "failed"].includes(step.status) && step.owner === "agent" && <Button variant="quiet" onClick={() => run.mutate(step.id)}>{step.status === "failed" ? "Retry" : "Run"}</Button>}
+                    {step.status === "done" && step.owner === "agent" && (
+                      <Button variant="quiet" disabled={!!running} onClick={() => { if (window.confirm("Rerun this step? Scout will create a new run and keep the old trace.")) run.mutate(step.id); }}>Rerun</Button>
+                    )}
                   </div>
                 </div>
               ))}
