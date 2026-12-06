@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from ..clock import date_range_years
@@ -105,7 +107,23 @@ def _years_from_facts(facts: list[dict[str, Any]]) -> float:
     for fact in facts:
         if fact.get("kind") != "experience":
             continue
-        total += date_range_years(str(fact.get("start_date") or ""), str(fact.get("end_date") or ""))
+        years = date_range_years(str(fact.get("start_date") or ""), str(fact.get("end_date") or ""))
+        if years:
+            total += years
+            continue
+        text = " ".join(
+            str(fact.get(key) or "")
+            for key in ("title", "source_quote", "detail")
+        )
+        explicit = re.search(r"(\d+)\s*years?(?:\s*(\d+)\s*months?)?", text, re.IGNORECASE)
+        if explicit:
+            total += int(explicit.group(1)) + (int(explicit.group(2) or 0) / 12)
+            continue
+        found = [int(value) for value in re.findall(r"\b(19\d{2}|20\d{2})\b", text)]
+        if found:
+            start = min(found)
+            end = datetime.now(UTC).year if "present" in text.lower() else max(found)
+            total += max(0, end - start)
     return round(total, 1)
 
 
@@ -382,6 +400,7 @@ def score_job(
             evidence.append(
                 {
                     "requirement_id": req.get("id"),
+                    "skill": skill,
                     "kind": str(req.get("kind") or "nice_to_have"),
                     "polarity": "support",
                     "job_quote": req.get("quote", req.get("text", "")),
@@ -398,6 +417,7 @@ def score_job(
             evidence.append(
                 {
                     "requirement_id": req.get("id"),
+                    "skill": skill,
                     "kind": str(req.get("kind") or "nice_to_have"),
                     "polarity": "gap",
                     "job_quote": req.get("quote", req.get("text", "")),
@@ -424,8 +444,18 @@ def score_job(
     if target_levels:
         target = max(_level(item) for item in target_levels)
         if job_level < 0:
-            exp_awarded = 12
-            exp_detail = "Seniority not stated; years of experience used as a fallback."
+            if years_facts >= 5:
+                exp_awarded = 18
+            elif years_facts >= 3:
+                exp_awarded = 14
+            elif years_facts >= 1:
+                exp_awarded = 12
+            else:
+                exp_awarded = 10
+            if years_facts:
+                exp_detail = f"Seniority not stated; your facts show about {years_facts} years, so experience scores {exp_awarded}/20."
+            else:
+                exp_detail = "Seniority not stated and no dated experience found; neutral 10/20. Add dates to your experience facts."
         else:
             diff = job_level - target
             if diff <= 0:
@@ -441,8 +471,8 @@ def score_job(
                 exp_awarded = 4
                 exp_detail = "Seniority is far above your target."
     else:
-        exp_awarded = 14
-        exp_detail = "No seniority preference set."
+        exp_awarded = 10
+        exp_detail = "No seniority preference set; neutral 10/20."
     if required_years and years_facts and years_facts + 1 < required_years:
         exp_awarded = max(4, exp_awarded - 6)
         exp_detail += f" Posting asks for {required_years} years; your facts show about {years_facts}."

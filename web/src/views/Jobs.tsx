@@ -176,7 +176,7 @@ export function JobView({ id }: { id: string }) {
               <button className={`tab ${tab === "posting" ? "active" : ""}`} onClick={() => setTab("posting")}>Posting</button>
               <button className={`tab ${tab === "tailor" ? "active" : ""}`} onClick={() => setTab("tailor")}>Tailor ({docs.length})</button>
             </div>
-            {tab === "match" && <MatchPanel match={m} />}
+            {tab === "match" && <MatchPanel match={m} jobId={id} />}
             {tab === "posting" && <Markdown text={j.description_md || j.description_text || "No description stored."} />}
             {tab === "tailor" && <TailorPanel docs={docs} onApprove={(documentId) => approve.mutate(documentId)} />}
           </div>
@@ -204,6 +204,7 @@ export function JobView({ id }: { id: string }) {
                   {component.key === "skills" && component.awarded < 12 && <a className="small" href={href("/profile")}>Add confirmed skills in Profile →</a>}
                   {component.key === "role" && <a className="small" href={href("/profile")}>Edit target roles →</a>}
                   {component.key === "authorization" && <a className="small" href={href("/profile")}>Set work authorization →</a>}
+                  {component.key === "experience" && <a className="small" href={href("/profile")}>Add dates to experience →</a>}
                   {component.key === "location" && <a className="small" href={href("/profile")}>Edit preferred cities →</a>}
                   {component.key === "salary" && <a className="small" href={href("/profile")}>Set optional salary floor →</a>}
                 </div>
@@ -256,7 +257,19 @@ export function JobView({ id }: { id: string }) {
   );
 }
 
-function MatchPanel({ match }: { match?: Match | null }) {
+function MatchPanel({ match, jobId }: { match?: Match | null; jobId: string }) {
+  const queryClient = useQueryClient();
+  const addSkill = useMutation({
+    mutationFn: async (skill: string) => {
+      await api.post("/api/facts", {
+        kind: "skill",
+        title: skill,
+        detail: `Confirmed skill: ${skill}`,
+      });
+      return api.post(`/api/jobs/${jobId}/match`);
+    },
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
   if (!match) return <p className="muted">No match yet. Ask Scout to explain this role.</p>;
   const groups = ["support", "gap", "risk"];
   return (
@@ -272,11 +285,17 @@ function MatchPanel({ match }: { match?: Match | null }) {
                 {e.job_quote && <div className="job-line">“{e.job_quote}”</div>}
                 {e.fact_quote && <div className="fact-line">Your evidence: {e.fact_quote}</div>}
                 <div className="small muted">{e.explanation}</div>
+                {polarity === "gap" && e.skill && (
+                  <Button variant="quiet" onClick={() => addSkill.mutate(String(e.skill))} disabled={addSkill.isPending}>
+                    I have {e.skill} — add as skill
+                  </Button>
+                )}
               </div>
             ))}
           </div>
         );
       })}
+      <InlineError error={addSkill.error} />
       {(!match.evidence || match.evidence.length === 0) && <p className="muted">No evidence rows; the posting may be too short.</p>}
     </div>
   );
