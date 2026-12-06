@@ -128,7 +128,7 @@ export function OnboardingView({ status }: { status: OnboardingStatus }) {
     <div className="onboarding-page">
       <div className="onboarding-top">
         <a className="brand" href={href("/")} aria-label="Scout home">
-          <span className="brand-mark"><Icon name="compass" size={22} /></span>
+          <img className="brand-mark" src="/icon.svg" alt="" width={38} height={38} />
           <span className="brand-copy"><strong>Scout</strong><span>private career operator</span></span>
         </a>
         <a className="small" href={href("/settings")}>Settings</a>

@@ -1,132 +1,76 @@
-# Scout
+<p align="center">
+  <img src="web/public/icon.svg" width="88" alt="Scout" />
+</p>
 
-**A private, local-first career agent that actually runs the search with you.**
+<h1 align="center">Scout</h1>
 
-Scout is not a job board, a mass applier, or a chat wrapper around a form. It is a
-small agentic system that owns the career loop: it plans missions, scans sources,
-explains matches with evidence, drafts tailored documents, prepares interviews,
-tracks follow-ups, and learns from outcomes. You keep the decisions that matter.
+<p align="center">
+  <strong>Your career search, run like a mission.</strong>
+</p>
 
-The agent runs on [openjiuwen](https://openjiuwen.com) `ReActAgent` with
-DeepSeek as the first model provider. Everything else â€” the database, the source
-adapters, the approval kernel, the API, the worker, and the web UI â€” runs on your
-machine.
+<p align="center">
+  Scout is a private, local-first career operator. It finds roles, explains the fit,
+  drafts the application, prepares you for the interview, tracks the follow-up and
+  compares the offer. You keep the judgment and the final click.
+</p>
 
-| Today: Scout's plan | Agent run: evidence, tools, answers |
-| --- | --- |
+<p align="center">
+  <a href="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml/badge.svg" /></a>
+  <img alt="66 tests" src="https://img.shields.io/badge/tests-66-2f6f5e" />
+  <img alt="Python 3.12 and 3.13" src="https://img.shields.io/badge/python-3.12%20%7C%203.13-13251f" />
+  <img alt="Local-first" src="https://img.shields.io/badge/local--first-yes-d9945b" />
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-6b7280" />
+</p>
+
+---
+
+## The product
+
+Most job-search tools give you more tabs. Scout gives you a smaller number of
+clear missions and does the repetitive work inside them.
+
+- **It knows what you can actually claim.** Your profile becomes a verified fact
+  bank. Every CV line, cover letter and interview answer is tied to evidence, not
+  invented confidence.
+- **It finds roles worth your time.** First-party company boards, match scores,
+  and a plain-language explanation of fit, gaps and risk.
+- **It prepares the whole application.** A tailored CV, cover letter, application
+  answers, follow-up timing and the exact next action.
+- **It prepares you for the real interview.** A study plan built from the job's
+  requirements and your gaps, official resources, spaced review, a guided study
+  session, mock practice, a debrief and a thank-you draft.
+- **It closes the loop after the offer.** Compare the whole package, see the
+  decision deadline, draft the negotiation, and turn an accepted offer into a
+  30/60/90 onboarding mission.
+- **It learns from what happens.** Response rates, rejection reasons, source
+  quality, claim rejections and a weekly review that tells you what to change.
+
+## See it
+
+| Today: the plan, not a feed | Agent run: evidence, tools, answer |
+| :---: | :---: |
 | ![Scout Today](docs/assets/today.jpeg) | ![Agent trace](docs/assets/agent-trace.jpeg) |
 
-```
-              â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-              â”‚  Today Â· Missions Â· Agent trace Â· Jobs â€¦      â”‚
-              â”‚  local web UI (React + Vite) and CLI          â”‚
-              â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                                      â”‚
-              â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-              â”‚  AgentService + openjiuwen ReActAgent         â”‚
-              â”‚  mission planner Â· 16 career tools Â· skills   â”‚
-              â”‚  HITL rails Â· run/message/tool-call trace     â”‚
-              â””â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜
-                      â”‚                              â”‚
-      â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-      â”‚  Application services        â”‚   â”‚  Background worker     â”‚
-      â”‚  matching Â· tailoring        â”‚   â”‚  scans Â· briefs        â”‚
-      â”‚  applications Â· interviews   â”‚   â”‚  follow-ups Â· leases   â”‚
-      â”‚  approvals Â· sources         â”‚   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-      â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜               â”‚
-                      â”‚                              â”‚
-      â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-      â”‚  Domain + evidence/approval kernel + repositories          â”‚
-      â”‚  claims validation Â· state machines Â· audit Â· hashes       â”‚
-      â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                                  â”‚
-                    SQLite (default) or Postgres
-```
+## How the search works
 
-## Why it is different
+1. **Bring your evidence.** Import a LinkedIn export, a PDF/DOCX CV, or paste
+   text. Scout proposes facts; you confirm them.
+2. **Choose a mission.** “Land a senior backend role in Tel Aviv.” Scout turns it
+   into a durable plan with agent steps and human steps.
+3. **Scout runs the safe work.** It scans sources, explains matches, drafts
+   documents, builds interview prep, schedules follow-ups and records outcomes.
+4. **You decide at the edge.** Exporting a document, submitting an application,
+   or sending an email pauses for your explicit approval. Approval is bound to
+   the exact payload.
 
-- **Mission, not workflow.** A mission is a durable goal with a plan, an owner
-  per step, and an event log. Today is Scout's plan, not a dashboard of forms.
-  Ten of twelve core journeys are agent-owned (83%, shown live in the UI).
-- **Evidence, not prose.** Every factual claim in a generated document is linked
-  to a stored fact and can be `grounded`, `needs_review`, or `rejected`. Numbers
-  and entities are checked against the linked facts before export.
-- **Human-at-the-edge.** The agent may research, draft, validate, and propose.
-  It may not export a document, submit an application, or send email without an
-  explicit human approval. Openjiuwen interrupt rails pause the run; the decision
-  is persisted separately as an approval record.
-- **Local-first by default.** No account, no cloud sync, no telemetry. The
-  database, files, logs, key, and exports live under `~/.scout`. Secrets are
-  encrypted with a local key; the UI never returns them.
-- **Compliant sources.** First-party boards (Greenhouse, Lever, Ashby, Workable,
-  Comeet), RSS feeds, optional aggregator APIs, assisted search links, and manual
-  imports. No LinkedIn or Indeed crawling, no robots bypass, no auto-apply.
+The agent can work for a long time. It cannot quietly submit, send, or invent
+experience.
 
-## Status
+## Try it in a minute
 
-Scout is an **early, working prototype**, not a product you should trust with a
-live search without reviewing every action. The core loop is implemented and
-tested: schema migrations, source adapters, matching, evidence-backed tailoring,
-HITL approvals, missions, the API, the CLI, the worker, and the web UI. Real
-browser automation for application forms and a native `SkillUseRail` integration
-are intentionally out of scope for this release.
-
-What is proven:
-
-- `ReActAgent` + DeepSeek tool calling, including `ask_user` and resume after a
-  question.
-- First-run onboarding from a LinkedIn data export, PDF/DOCX or pasted text.
-  The user confirms the extracted facts; the app does not show an empty cockpit.
-- Curated public ATS boards for Israel (Greenhouse) with a verified first scan
-  of about 195 roles in under a minute.
-- Mission autopilot: the agent starts the first safe step, advances the next
-  safe steps, creates a role-evaluation mission, then an application mission,
-  and stops at the human approval/submit step.
-- Model-written CV, cover letters and interview questions with claim validation
-  and a deterministic fallback.
-- Interview study plans: topics from requirements and gaps, official docs,
-  practice tasks, confidence tracking, spaced review with a repeat history,
-  a guided study session, mock practice, calendar
-  export, a daily "study next" card, post-interview debriefs that feed new weak
-  topics back into the plan, and thank-you drafts.
-- Company research briefs from public APIs (Wikipedia summary, public
-  discussion, job context) with citations; no invented company facts.
-- Offer tracking with a deterministic package comparison (compensation, growth,
-  commute, remote flexibility, risk), ranked shortlist and negotiation drafts
-  with levers, decision deadlines, a manual FX rate to a base currency, and
-  decline; accepting an offer creates a 30/60/90 onboarding mission.
-  Negotiation practice runs with the agent; Scout never sends without approval.
-- An application package with copyable answers for salary, authorization,
-  notice, relocation and profile links; mock interview practice through the
-  agent.
-- Follow-up drafts, an approval-gated local email outbox (optional SMTP), a local
-  `.eml` inbox with optional IMAP sync, match feedback, a learning summary, a
-  daily token budget, and hash-bound Markdown, HTML and PDF export approvals
-  with a non-agent actor check.
-- Optional HTTP Basic Auth on every route, a magic-link cookie, and a
-  `serve-cloud.ps1` script for a Cloudflare quick tunnel.
-- A weekly review built from local records: pipeline counts, due follow-ups,
-  interviews, study topics, offers and the week's priorities.
-- An Insights page with the application funnel, response rate, match feedback
-  reasons, per-source quality, claim rejections and concrete next changes.
-- A complete JSON export (including offers, study topics, debriefs and email),
-  a one-click consistent SQLite backup download, CLI restore, and full local
-  data deletion via `scout delete --yes`.
-- 66 automated tests across domain, adapters, API, tools, missions, worker, and
-  CLI; `ruff` and `mypy` clean.
-
-What is not done yet: live form submission, verified live SMTP delivery, native
-openjiuwen skill loading (a custom `skills` tool is used instead), and a hardened
-multi-user deployment. See
-[roadmap](docs/plan/v2/16-roadmap-risks-open-questions.md).
-
-## Quick start
-
-Requirements:
-
-- Python **3.12 or 3.13** (`openjiuwen` requires `<3.14`)
-- Node.js **20+** only if you want to rebuild the web UI
-- A DeepSeek API key (or another OpenAI-compatible tool-calling model later)
+**Requirements:** Python 3.12 or 3.13. Node.js 20+ only if you want to rebuild
+the web UI. A DeepSeek API key for model-written work; deterministic fallbacks
+work without one.
 
 ```powershell
 git clone https://github.com/michaelatamuk/scout.git
@@ -135,60 +79,143 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 
-# Configure the model. Either use the Settings screen later, or set:
+# Optional: model access. You can also add the key later in Settings.
 $env:SCOUT_LLM_API_KEY = "sk-..."      # never commit this
 $env:SCOUT_LLM_BASE_URL = "https://api.deepseek.com"
 $env:SCOUT_LLM_MODEL = "deepseek-v4-flash"
 
-# Create a local database and a fictional demo
+# A fictional demo: profile, facts, jobs, a mission, a tailored CV and an agent run
 scout init --demo
 scout doctor
 scout serve
 ```
 
-Open <http://127.0.0.1:8765>. The demo seeds a profile, eight facts, three jobs,
-one mission, one application, a tailored CV draft with claims, a daily brief,
-and an agent run. Everything is fictional.
+Open **http://127.0.0.1:8765**. Everything in the demo is fictional.
 
-To use your own data, start without `--demo`:
+To use your own search:
 
 ```powershell
 scout init
 scout serve
 ```
 
-The first screen asks for a LinkedIn data export (ZIP), a PDF/DOCX CV, or pasted
-profile text. Scout extracts facts, asks you to confirm them, and starts the
-first mission. Curated public ATS boards are enabled by default; adjust them in
-**Sources**. The worker then advances safe mission steps until a human approval
-or a submit step. The web server binds to loopback by default. If you bind to a
-non-loopback host, Scout requires a `SCOUT_API_TOKEN` of at least 32 characters.
+The first screen asks for your data. Curated public ATS boards are enabled by
+default; adjust them in **Sources**. Scout binds to loopback unless you
+explicitly configure otherwise.
 
-### Access from outside your Wi-Fi
+## From your phone
 
-Scout is local-first. If you want to open it from another network, use a
-Cloudflare quick tunnel with the built-in password gate:
+Scout is local-first. To open it from another network, the included script
+starts a Cloudflare quick tunnel with a password gate:
 
 ```powershell
 .\scripts\serve-cloud.ps1
 ```
 
-The script generates a strong password and a magic-link token under
-`~/.scout/cloud-access.txt`, restarts Scout with HTTP Basic Auth on every route,
-and prints the public `trycloudflare.com` URL. You can open the app with the
-password or with `https://<tunnel-host>/?access=<token>`; the token sets a
-secure cookie and avoids the Basic Auth prompt. The URL is public; the password
-and token are the gate. Use it on a trusted device, stop the tunnel when you are
-done, and do not commit the credentials. For a stable hostname, use a named
-Cloudflare Tunnel with Cloudflare Access instead.
+It writes a strong password and a magic-link token to
+`~/.scout/cloud-access.txt`, restarts Scout with HTTP Basic Auth, and prints the
+public `trycloudflare.com` URL. The URL is public; the password and token are the
+gate. Stop the tunnel when you are done and never commit the credentials.
 
-### CLI
+A stable hostname needs a named Cloudflare Tunnel with your own domain. That is
+an account-level setup, not a code change.
+
+## Why it feels different
+
+**Mission, not workflow.** A mission is a goal with a plan, an owner per step,
+and an event log. Today shows Scout's plan and what needs you.
+
+**Evidence, not prose.** A generated document is a set of claims. Each claim is
+linked to a stored fact and can be `grounded`, `needs_review`, or `rejected`.
+Unsupported numbers and entities are blocked before export.
+
+**Human at the edge.** The agent may research, draft, validate and propose. It may
+not export a document, submit an application, or send email without a human
+approval. Approval records are hash-bound to the exact payload.
+
+**Local-first by default.** No account, no cloud sync, no telemetry. The database,
+files, logs, key and exports live under `~/.scout`. Secrets are encrypted with a
+local key; the API returns only a hint.
+
+**Compliant sources.** First-party careers pages (Greenhouse, Lever, Ashby,
+Workable, Comeet), RSS, optional aggregator APIs, assisted search links and manual
+imports. No LinkedIn or Indeed scraping, no robots bypass, no auto-apply.
+
+## Where it stands
+
+Scout is a working personal product prototype. The full loop runs locally and is
+covered by **66 automated tests**; `ruff` and `mypy` are clean.
+
+**Ready today**
+
+- Onboarding from a LinkedIn export, PDF/DOCX CV or pasted text, with fact
+  confirmation before anything is used.
+- Curated public Greenhouse boards for Israel; the first verified scan found
+  about 195 roles in under a minute.
+- Mission autopilot with safe-step advancement and human approval stops.
+- Evidence-backed CV, cover letter and interview questions with a deterministic
+  fallback when no model key is configured.
+- Interview study plans from requirements and gaps, official resources,
+  confidence tracking, spaced review with history, a guided study session, mock
+  practice, calendar export, debriefs that feed new weak topics, and thank-you
+  drafts.
+- Sourced company research from public APIs; no invented company facts.
+- Application packages, follow-up drafts, approval-gated email outbox, local
+  `.eml` inbox, optional SMTP/IMAP.
+- Offer comparison across the whole package, manual FX normalization, decision
+  deadlines, negotiation drafts and practice, 30/60/90 onboarding.
+- Weekly review, Insights, JSON export, one-click SQLite backup, CLI restore and
+  full local deletion.
+- Optional Basic Auth, magic-link cookie and a Cloudflare quick-tunnel script.
+
+**Not done yet**
+
+- Live form submission and auto-apply are intentionally out of scope.
+- Verified live SMTP delivery needs your credentials.
+- A stable public hostname needs a domain and Cloudflare account.
+- Push reminders while the app is closed need a web-push service.
+- Scout is single-user by design; it is not a hardened multi-tenant service.
+
+## Under the hood
+
+<details>
+<summary><strong>Architecture and stack</strong></summary>
+
+Scout uses openjiuwen `0.1.21` `ReActAgent` with DeepSeek as the first model
+provider. The agent owns the loop; a deterministic kernel owns scoring, claims,
+state machines, approvals and audit.
+
+```text
+Local web UI (React + Vite) and CLI
+              │
+      AgentService + ReActAgent
+      mission planner · career tools · skills
+              │
+   Application services
+   matching · tailoring · applications · interviews · offers · review
+              │
+   Domain + evidence/approval kernel + repositories
+   claims validation · state machines · audit · payload hashes
+              │
+      SQLite (default) or PostgreSQL
+```
+
+- **Backend:** Python 3.12/3.13, FastAPI, SQLite (PostgreSQL optional).
+- **Frontend:** React, Vite, TanStack Query, web manifest and app icons.
+- **Agent:** openjiuwen ReActAgent, tool calling, interrupts and a persistent trace.
+- **Data:** local under `~/.scout`; secrets encrypted with a local key.
+- **Checks:** `ruff`, `mypy`, `pytest`, and a production web build in CI.
+
+</details>
+
+<details>
+<summary><strong>CLI</strong></summary>
 
 ```text
 scout init [--demo]                 Create the database and source registry
 scout serve [--no-open|--no-worker] Run the local web app
 scout doctor                        Check Python, openjiuwen, DB, model, build
-scout worker [--once]               Run scheduled scans, briefs, follow-ups
+scout worker [--once]               Run scheduled scans, briefs and follow-ups
 scout ask "goal"                    Run an open-ended agent goal
 scout mission list|create|show|run  Manage missions
 scout agent run|runs|show           Run and inspect the trace
@@ -197,84 +224,18 @@ scout tailor JOB [--kind ...]       Create a document draft
 scout status [--json]               Show counts and the mission plan
 scout approvals list|approve|reject|execute
 scout export [--dir FILE]           Write a full JSON export
-scout backup [--dir FILE]           Consistent SQLite backup
+scout backup [--dir FILE]           Create a consistent SQLite backup
+scout restore FILE                  Restore from a Scout backup
 scout delete --yes                  Delete all local Scout data
 ```
 
-## How a mission works
+</details>
 
-1. **You state a goal.** â€œLand a senior backend role in Tel Aviv and apply
-   carefully.â€ Scout creates a mission and a plan with agent and human steps.
-2. **Scout plans and executes safe steps.** It reads context, searches sources,
-   scores jobs, explains must-have gaps, and proposes the next move.
-3. **Scout asks when information is missing.** The `ask_user` rail pauses the
-   run with structured questions. Answers are keyed by question text and the
-   same run resumes on the persistent event loop.
-4. **Outbound steps interrupt.** Exporting a CV, submitting an application, or
-   sending email becomes an approval request. The tool does not execute.
-5. **You decide.** Approve, reject, or edit. Approval records are hash-bound to
-   the exact payload, so a changed payload cannot reuse an old approval.
-6. **Scout records the outcome** and uses it in the next daily brief.
-
-The live coverage endpoint reports the split honestly:
-
-```text
-GET /api/agent/coverage
-{"percent": 83, "agent_owned": 10, "total": 12, ...}
-```
-
-Human-only by design: final submission, legal/immigration decisions, and
-irreversible data deletion.
-
-## Agent tools
-
-| Tool | What it does | Outbound? |
-| --- | --- | --- |
-| `context_get` | Profile, preferences, counts, active missions, suggestions | no |
-| `missions` | List, create, update, plan, complete steps | no |
-| `jobs_search` | Search stored jobs with match scores | no |
-| `jobs_get` | Full job detail, requirements, application | no |
-| `match_explain` | Evidence-backed match explanation and gaps | no |
-| `facts_list` | Read the verified fact bank | no |
-| `skills` | Load one career playbook from `agent/skills/` | no |
-| `sources` | Health, scan, assisted search links | no |
-| `documents_compose` | Draft a CV or cover letter with claims | no |
-| `documents_validate` | Re-check claim grounding and required sections | no |
-| `approvals` | List and read approval requests | no |
-| `applications` | Application state and follow-ups | no |
-| `interviews_prepare` | Questions, STAR stories, research prompts | no |
-| `brief_publish` | Publish Today's brief | no |
-| `mission_step_complete` | Mark an agent step done | no |
-| `documents_export` | Export approved files | **yes, interrupt** |
-
-`applications_submit` and `email_send` are in the outbound set for future
-adapters; the current release never submits forms or sends mail automatically.
-
-## Safety model
-
-- **No secret leakage.** Keys are read from `SCOUT_LLM_API_KEY` or the encrypted
-  store. The API returns only a hint and timestamp. `.env`, databases, keys,
-  exports, CVs, and personal documents are git-ignored.
-- **No outbound action without a human.** `ConfirmInterruptRail` pauses the
-  runtime; the approval service refuses agent actors and binds decisions to a
-  payload hash.
-- **No fabricated experience.** Claims cite facts; unsupported numbers and
-  names are rejected. Tailoring never invents employers, titles, dates, metrics,
-  languages, or authorization.
-- **No hostile URLs.** Source fetches resolve and block loopback, private,
-  link-local, and metadata addresses.
-- **No dark patterns.** Assisted sources open a search the human can review;
-  they do not scrape. There is no auto-apply and no mass messaging.
-- **Auditable by default.** Runs, messages, tool calls, interrupts, approvals,
-  source runs, and audit events are stored locally.
-
-This is a personal tool, not a multi-tenant service. Do not expose it to the
-internet. See [SECURITY.md](SECURITY.md).
-
-## Development
+<details>
+<summary><strong>Development</strong></summary>
 
 ```powershell
-# Backend checks
+# Backend
 $env:PYTHONPATH=""
 .\.venv\Scripts\ruff.exe check src tests
 .\.venv\Scripts\mypy.exe
@@ -284,15 +245,16 @@ $env:PYTHONPATH=""
 cd web
 npm ci
 npm run build        # writes src/scout/interfaces/api/static/dist
-npm run dev          # proxy to a running scout serve
+npm run dev          # proxies /api to a running scout serve
 ```
 
-`scripts/check.ps1` runs the same checks. CI runs lint, types, tests, and the
-web build on every push.
+`scripts/check.ps1` runs the same checks. CI runs lint, types, tests and the web
+build on every push.
 
-If you have an older `openjiuwen` on `PYTHONPATH`, clear it first. The project
-pins `openjiuwen==0.1.21`; an older 0.1.19 checkout can shadow it and break
-imports.
+If an older `openjiuwen` is on `PYTHONPATH`, clear it first. Scout pins
+`openjiuwen==0.1.21`; an older checkout can shadow it and break imports.
+
+</details>
 
 ## Documentation
 
@@ -304,10 +266,6 @@ imports.
 - [Sources and country packs](docs/plan/v2/12-sources-country-packs.md)
 - [Security and privacy](docs/plan/v2/13-security-privacy-legal.md)
 
-The parent `docs/plan/` folder is the superseded deterministic plan, kept for
-market and source research.
-
 ## License
 
 MIT. See [LICENSE](LICENSE).
-

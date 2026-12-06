@@ -89,8 +89,8 @@ mark { background: rgba(169, 124, 47, 0.22); color: inherit; border-radius: 3px;
 }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 22px; }
 .brand-mark {
-  width: 38px; height: 38px; border-radius: 12px; background: var(--rail-2);
-  display: grid; place-items: center; color: #f3d5b3; border: 1px solid rgba(255,255,255,0.08);
+  width: 38px; height: 38px; border-radius: 11px; display: block;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28); border: 1px solid rgba(255,255,255,0.08);
 }
 .brand-copy strong { display: block; font-family: var(--serif); font-size: 20px; letter-spacing: 0.01em; }
 .brand-copy span { color: var(--rail-muted); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }

@@ -51,6 +51,13 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const page = crumb(route);
+    document.title = page === "Today" ? "Scout — a private career operator" : `${page} · Scout`;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#111612" : "#f6f3ea");
+  }, [route, theme]);
+
+  useEffect(() => {
     const onChange = () => { setRoute(parseRoute(window.location.hash)); window.scrollTo({ top: 0 }); };
     window.addEventListener("hashchange", onChange);
     if (!window.location.hash) window.location.hash = "#/";
@@ -99,7 +106,7 @@ export default function App() {
     <div className="app">
       <aside className="rail">
         <a className="brand" href={href("/")} aria-label="Scout home">
-          <span className="brand-mark"><Icon name="compass" size={22} /></span>
+          <img className="brand-mark" src="/icon.svg" alt="" width={38} height={38} />
           <span className="brand-copy"><strong>Scout</strong><span>private career operator</span></span>
         </a>
         <nav className="nav" aria-label="Primary">
