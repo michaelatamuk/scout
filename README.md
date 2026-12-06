@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="70 tests" src="https://img.shields.io/badge/tests-70-2f6f5e" />
+  <img alt="70 tests" src="https://img.shields.io/badge/tests-72-2f6f5e" />
   <img alt="Python 3.12 and 3.13" src="https://img.shields.io/badge/python-3.12%20%7C%203.13-13251f" />
   <img alt="Local-first" src="https://img.shields.io/badge/local--first-yes-d9945b" />
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-6b7280" />
@@ -55,7 +55,7 @@ clear missions and does the repetitive work inside them.
 
 1. **Bring your evidence.** Import a LinkedIn export, a PDF/DOCX CV, or paste
    text. Scout proposes facts; you confirm them.
-2. **Choose a mission.** “Land a senior backend role in Tel Aviv.” Scout turns it
+2. **Choose a mission.** â€œLand a senior backend role in Tel Aviv.â€ Scout turns it
    into a durable plan with agent steps and human steps.
 3. **Scout runs the safe work.** It scans sources, explains matches, drafts
    documents, builds interview prep, schedules follow-ups and records outcomes.
@@ -144,7 +144,7 @@ imports. No LinkedIn or Indeed scraping, no robots bypass, no auto-apply.
 ## Where it stands
 
 Scout is a working personal product prototype. The full loop runs locally and is
-covered by **70 automated tests**; `ruff` and `mypy` are clean.
+covered by **72 automated tests**; `ruff` and `mypy` are clean.
 
 **Ready today**
 
@@ -187,16 +187,16 @@ state machines, approvals and audit.
 
 ```text
 Local web UI (React + Vite) and CLI
-              │
+              â”‚
       AgentService + ReActAgent
-      mission planner · career tools · skills
-              │
+      mission planner Â· career tools Â· skills
+              â”‚
    Application services
-   matching · tailoring · applications · interviews · offers · review
-              │
+   matching Â· tailoring Â· applications Â· interviews Â· offers Â· review
+              â”‚
    Domain + evidence/approval kernel + repositories
-   claims validation · state machines · audit · payload hashes
-              │
+   claims validation Â· state machines Â· audit Â· payload hashes
+              â”‚
       SQLite (default) or PostgreSQL
 ```
 
@@ -269,3 +269,4 @@ If an older `openjiuwen` is on `PYTHONPATH`, clear it first. Scout pins
 ## License
 
 MIT. See [LICENSE](LICENSE).
+

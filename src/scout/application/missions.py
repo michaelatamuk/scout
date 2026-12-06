@@ -121,6 +121,38 @@ def get(ctx: Context, mission_id: str) -> dict[str, Any]:
     if mission is None:
         raise NotFound("Mission")
     mission["next_action"] = ctx.missions.next_action(mission_id)
+    outcome: dict[str, Any] | None = None
+    for run in mission.get("runs") or []:
+        if run.get("status") != "succeeded" or run.get("kind") != "mission_step":
+            continue
+        messages = ctx.agent.messages(str(run["id"]), visible_only=True)
+        for message in reversed(messages):
+            if message.get("role") == "assistant" and str(message.get("content") or "").strip():
+                outcome = {
+                    "run_id": run["id"],
+                    "content": str(message["content"]),
+                    "finished_at": run.get("finished_at"),
+                }
+                break
+        if outcome:
+            break
+    mission["outcome"] = outcome
+    links: list[dict[str, Any]] = []
+    for artifact in mission.get("artifacts") or []:
+        if artifact.get("entity_type") != "mission":
+            continue
+        child = ctx.missions.get(str(artifact.get("entity_id") or ""))
+        if child:
+            links.append(
+                {
+                    "id": child["id"],
+                    "type": child.get("type"),
+                    "title": child.get("title"),
+                    "goal": child.get("goal"),
+                    "status": child.get("status"),
+                }
+            )
+    mission["links"] = links
     return mission
 
 

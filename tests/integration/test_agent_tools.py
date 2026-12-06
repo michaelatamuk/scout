@@ -50,6 +50,56 @@ def test_tools_build_and_read(demo_ctx) -> None:
     assert missions["data"]
 
 
+def test_mission_outcome_surfaces_the_last_answer(demo_ctx) -> None:
+    mission = mission_service.create(
+        demo_ctx,
+        type="market_scan",
+        title="Outcome test",
+        goal="Return an answer.",
+        created_by="user",
+    )
+    run = demo_ctx.agent.create_run(
+        kind="mission_step",
+        goal="test",
+        mission_id=mission["id"],
+        session_id="test",
+        model_provider="DeepSeek",
+        model_name="deepseek-v4-flash",
+        prompt_version="1",
+    )
+    demo_ctx.agent.start_run(run["id"])
+    demo_ctx.agent.add_message(run["id"], role="assistant", content="Three roles found.", visible=True)
+    demo_ctx.agent.finish_run(run["id"], status="succeeded", summary="Three roles found.")
+    detail = mission_service.get(demo_ctx, mission["id"])
+    assert detail["outcome"]["content"] == "Three roles found."
+    assert detail["outcome"]["run_id"] == run["id"]
+
+
+def test_child_mission_is_linked_to_its_parent(demo_ctx) -> None:
+    parent = mission_service.create(
+        demo_ctx,
+        type="market_scan",
+        title="Parent",
+        goal="Find roles.",
+        created_by="user",
+    )
+    child = mission_service.create(
+        demo_ctx,
+        type="role_evaluation",
+        title="Child",
+        goal="Evaluate one role.",
+        created_by="agent",
+    )
+    demo_ctx.missions.add_artifact(
+        parent["id"],
+        kind="child_mission",
+        entity_type="mission",
+        entity_id=child["id"],
+    )
+    detail = mission_service.get(demo_ctx, parent["id"])
+    assert detail["links"][0]["id"] == child["id"]
+
+
 def test_missions_tool_resolves_this_mission(demo_ctx) -> None:
     mission = mission_service.create(
         demo_ctx,

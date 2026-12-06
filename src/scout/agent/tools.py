@@ -175,6 +175,13 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 priority=int(kwargs.get("priority") or 3),
                 created_by=str(kwargs.get("created_by") or "agent"),
             )
+            if run.mission_id and run.mission_id != mission["id"]:
+                app.missions.add_artifact(
+                    run.mission_id,
+                    kind="child_mission",
+                    entity_type="mission",
+                    entity_id=str(mission["id"]),
+                )
             return _ok(mission, [_cite("mission", str(mission["id"]), mission.get("goal", ""))])
         if action == "create_application":
             job_id = str(kwargs.get("job_id") or "").strip()
@@ -204,6 +211,13 @@ def build_tools(run: RunContext) -> list[LocalFunction]:
                 priority=2,
                 created_by="agent",
             )
+            if run.mission_id and run.mission_id != mission["id"]:
+                app.missions.add_artifact(
+                    run.mission_id,
+                    kind="child_mission",
+                    entity_type="mission",
+                    entity_id=str(mission["id"]),
+                )
             return _ok(mission, [_cite("job", str(job["id"]), str(job.get("title") or ""))])
         if action == "update":
             mission_id = mission_ref(kwargs.get("mission_id"))

@@ -145,6 +145,13 @@ export function MissionView({ id }: { id: string }) {
         </div>
       </div>
 
+      {m.outcome && (
+        <section className="card soft" style={{ marginBottom: 18 }}>
+          <SectionHead eyebrow="Outcome" title="What Scout found" aside={<Button variant="quiet" href={`/agent/${m.outcome.run_id}`}>Full run</Button>} />
+          <Markdown text={m.outcome.content} />
+        </section>
+      )}
+
       <div className="grid sidebar">
         <div className="stack">
           <section className="card">
@@ -169,6 +176,24 @@ export function MissionView({ id }: { id: string }) {
               ))}
             </div>
           </section>
+
+          {(m.links || []).length > 0 && (
+            <section className="card">
+              <SectionHead eyebrow="Next" title="Follow-up missions" />
+              <div className="nav-list">
+                {(m.links || []).map((item: any) => (
+                  <a key={item.id} href={href(`/missions/${item.id}`)} className="list-row" style={{ textDecoration: "none", color: "inherit", borderRadius: 8 }}>
+                    <StatePill state={item.status} />
+                    <div className="grow">
+                      <div className="job-title">{item.title}</div>
+                      <div className="job-meta">{item.goal}</div>
+                    </div>
+                    <Icon name="chevron" size={14} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="card">
             <SectionHead eyebrow="Ask Scout" title="Steer the mission" />
