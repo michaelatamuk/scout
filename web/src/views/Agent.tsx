@@ -168,12 +168,15 @@ export function RunView({ id }: { id: string }) {
       )}
 
       <div className="stat-strip">
-        <div className="stat"><strong>{run.token_input || 0}</strong><span>input tokens</span></div>
-        <div className="stat"><strong>{run.token_output || 0}</strong><span>output tokens</span></div>
+        <div className="stat"><strong>{run.token_input || "—"}</strong><span>input tokens</span></div>
+        <div className="stat"><strong>{run.token_output || "—"}</strong><span>output tokens</span></div>
         <div className="stat"><strong>{tool_calls.length}</strong><span>tool calls</span></div>
         <div className="stat"><strong>{open.length}</strong><span>open interrupts</span></div>
         <div className="stat"><strong>{ago(idleMs)}</strong><span>last activity</span></div>
       </div>
+      {run.status === "running" && !run.token_input && !run.token_output && (
+        <p className="small muted" style={{ marginTop: -6 }}>Token counters update after a model reply. Tool calls are local and do not use tokens, so “—” while running is normal.</p>
+      )}
 
       {open.map((interrupt: any) => (
         <section className="approval-card" key={interrupt.id} style={{ marginTop: 18 }}>

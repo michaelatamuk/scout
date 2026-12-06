@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/michaelatamuk/scout/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="68 tests" src="https://img.shields.io/badge/tests-68-2f6f5e" />
+  <img alt="69 tests" src="https://img.shields.io/badge/tests-69-2f6f5e" />
   <img alt="Python 3.12 and 3.13" src="https://img.shields.io/badge/python-3.12%20%7C%203.13-13251f" />
   <img alt="Local-first" src="https://img.shields.io/badge/local--first-yes-d9945b" />
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-6b7280" />
@@ -144,7 +144,7 @@ imports. No LinkedIn or Indeed scraping, no robots bypass, no auto-apply.
 ## Where it stands
 
 Scout is a working personal product prototype. The full loop runs locally and is
-covered by **68 automated tests**; `ruff` and `mypy` are clean.
+covered by **69 automated tests**; `ruff` and `mypy` are clean.
 
 **Ready today**
 

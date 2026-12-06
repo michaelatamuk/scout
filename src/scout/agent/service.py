@@ -100,7 +100,21 @@ class AgentService:
         step = None
         if step_id:
             step = next((item for item in mission.get("steps", []) if item.get("id") == step_id), None)
+        active = next(
+            (
+                item
+                for item in mission.get("steps", [])
+                if item.get("status") in {"running", "waiting"} and item.get("agent_run_id")
+            ),
+            None,
+        )
+        if active is not None:
+            existing = self.app.agent.get_run(str(active["agent_run_id"]))
+            if existing is not None and existing.get("status") in {"queued", "running", "waiting"}:
+                return existing
         step = step or self.app.missions.next_action(mission_id)
+        if step is None:
+            raise Validation("This mission has no queued step.")
         goal = mission_prompt(mission, step, self.app)
         run = self.create_run(kind="mission_step", goal=goal, mission_id=mission_id)
         self.app.missions.update(mission_id, {"status": "active"})

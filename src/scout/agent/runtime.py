@@ -233,8 +233,19 @@ class OpenJiuwenRuntime:
                         self.app.missions.update_step(str(step["id"]), {"status": "waiting"})
             return RuntimeResult(run_id=run_id, status="waiting", interrupt=interrupt)
         output = str(result.get("output") or result.get("content") or result.get("message") or "")
+        usage = result.get("usage_metadata") or result.get("usage") or {}
+        token_input = token_output = 0
+        if isinstance(usage, dict):
+            token_input = int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
+            token_output = int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
         self.app.agent.add_message(run_id, role="assistant", content=output, visible=True)
-        self.app.agent.finish_run(run_id, status="succeeded", summary=output)
+        self.app.agent.finish_run(
+            run_id,
+            status="succeeded",
+            summary=output,
+            token_input=token_input,
+            token_output=token_output,
+        )
         if mission_id:
             self.app.missions.update(mission_id, {"status": "active"})
             for step in self.app.missions.steps(mission_id):

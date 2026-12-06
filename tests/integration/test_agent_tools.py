@@ -76,6 +76,23 @@ def test_application_plan_marks_human_submit_step(demo_ctx) -> None:
     assert any(owner == "human" and "human" in title.lower() for title, owner in owners)
 
 
+def test_mission_step_does_not_start_a_second_running_run(demo_ctx, monkeypatch) -> None:
+    from scout.agent.service import AgentService
+
+    mission = mission_service.create(
+        demo_ctx,
+        type="market_scan",
+        title="One run at a time",
+        goal="Scan once.",
+        created_by="user",
+    )
+    service = AgentService(demo_ctx)
+    monkeypatch.setattr(service, "start", lambda _run_id: None)
+    first = service.mission_step(mission["id"])
+    second = service.mission_step(mission["id"])
+    assert second["id"] == first["id"]
+
+
 def test_worker_once_with_demo(demo_ctx, monkeypatch) -> None:
     from scout.worker import runtime as worker_runtime
 

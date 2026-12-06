@@ -121,7 +121,9 @@ export function MissionView({ id }: { id: string }) {
   if (mission.isLoading) return <Spinner label="Reading mission" />;
   if (mission.error || !mission.data) return <Empty title="Mission not found">It may have been removed. <a href={href("/missions")}>Back to missions</a></Empty>;
   const m = mission.data;
-  const next = m.next_action;
+  const steps = m.steps || [];
+  const running = steps.find((step: any) => step.status === "running");
+  const nextPending = steps.find((step: any) => step.owner === "agent" && ["pending", "failed"].includes(step.status));
   return (
     <>
       <div className="page-head">
@@ -132,7 +134,11 @@ export function MissionView({ id }: { id: string }) {
           {m.success_criteria && <p className="small muted">Success: {m.success_criteria}</p>}
         </div>
         <div className="actions">
-          <Button variant="primary" onClick={() => run.mutate(next?.id)} disabled={run.isPending || m.status === "done"}><Icon name="play" size={15} /> Run next step</Button>
+          {running ? (
+            <Button variant="primary" href={running.agent_run_id ? `/agent/${running.agent_run_id}` : undefined} disabled={!running.agent_run_id}><Icon name="play" size={15} /> {running.agent_run_id ? "View running step" : `Step ${running.seq} running…`}</Button>
+          ) : (
+            <Button variant="primary" onClick={() => run.mutate(nextPending?.id)} disabled={run.isPending || m.status === "done" || !nextPending}><Icon name="play" size={15} /> {nextPending ? "Run next step" : "No queued steps"}</Button>
+          )}
           {m.status === "active" && <Button variant="ghost" onClick={() => patch.mutate({ status: "waiting" })}><Icon name="pause" size={15} /> Pause</Button>}
           {m.status === "waiting" && <Button variant="ghost" onClick={() => patch.mutate({ status: "active" })}>Resume</Button>}
           <Button variant="quiet" onClick={() => patch.mutate({ status: "abandoned" })}>Abandon</Button>
@@ -144,16 +150,18 @@ export function MissionView({ id }: { id: string }) {
           <section className="card">
             <SectionHead eyebrow="Agent plan" title="Steps" aside={<span className="small muted">The agent can replan</span>} />
             <div className="steps">
-              {(m.steps || []).map((step) => (
+              {steps.map((step: any) => (
                 <div className={`step ${step.status} owner-${step.owner}`} key={step.id}>
                   <div className="step-dot">{step.status === "done" ? <Icon name="check" size={10} /> : step.status === "failed" ? <Icon name="x" size={10} /> : step.seq}</div>
                   <div>
                     <div className="step-title">{step.title}</div>
-                    <div className="step-note">{step.owner === "human" ? "Needs you" : step.agent_run_id ? "Agent run" : "Queued"}{step.due_at ? ` · ${date(step.due_at)}` : ""}</div>
+                    <div className="step-note">{step.status === "running" ? "Running now" : step.status === "waiting" ? "Waiting for you" : step.owner === "human" ? "Needs you" : step.agent_run_id ? "Agent run" : "Queued"}{step.due_at ? ` · ${date(step.due_at)}` : ""}</div>
                   </div>
                   <div className="row">
-                    {step.status !== "done" && step.owner === "human" && <Button variant="quiet" onClick={() => complete.mutate(step.id)}>Mark done</Button>}
-                    {step.status !== "done" && step.owner === "agent" && <Button variant="quiet" onClick={() => run.mutate(step.id)}>Run</Button>}
+                    {step.status === "running" && step.agent_run_id && <Button variant="quiet" href={`/agent/${step.agent_run_id}`}>View run</Button>}
+                    {step.status === "waiting" && step.agent_run_id && <Button variant="quiet" href={`/agent/${step.agent_run_id}`}>View run</Button>}
+                    {["pending", "failed"].includes(step.status) && step.owner === "human" && <Button variant="quiet" onClick={() => complete.mutate(step.id)}>Mark done</Button>}
+                    {["pending", "failed"].includes(step.status) && step.owner === "agent" && <Button variant="quiet" onClick={() => run.mutate(step.id)}>Run</Button>}
                   </div>
                 </div>
               ))}
